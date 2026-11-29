@@ -295,6 +295,40 @@ Verified by a "too lazy to read" harness (`lazy.mjs`): start from an empty save,
 
 ---
 
+## Play Bots — Bots That Play the App Through Its Real Screens — ✅ DONE
+
+Installed `arti47/play-bots` and ported it to this game. The bots open the built app in Chromium, play it the way a person does, and referee the rules against the rulebook — so a bad run fails CI instead of reaching the table.
+
+**Install** (`app/`, which is where `package.json` lives)
+- `play-bots` pinned in `devDependencies`, plus `playwright-core`; scripts `bots`, `bots:quick`, `build:bots`.
+- `bots/adapters/wasteland-wanderer/` (adapter, flows, referee), `.claude/agents/solo-rpg-playtester.md`, `.claude/skills/play-bots/`.
+- The app ships based at `/fallout-solo/`, but the bots serve a folder at its root, so `build:bots` makes a root-based build in `dist-bots/` (gitignored) and the `bots` scripts run it first.
+- `app/package.json` is `"type": "module"` while adapters are CommonJS, so `bots/adapters/wasteland-wanderer/package.json` scopes that one folder back to `"type": "commonjs"`.
+
+**The port**
+- **Solo only.** This is a solo RPG: one mode, one seat, no GM, no `network(mode)` — the phone-each machinery does not apply.
+- **Tags** (`data-bot`, invisible, changing nothing a player sees): the Layout header carries every number the referee needs (HP/max/Rads, AP, LP, Supplies, Caps, Level, XP, Round, Day, stage, square, danger, combat) because it is the one element on screen for the whole game; plus the quick-start, the Director button, the travel grid, the danger verdict, the Action list, the skill-test roll and its result, combat (foes with Threat, modes, dice, Endure, complications, the summary), Level Up's auto-pick and the Death panel.
+- **Flows** drive the app through the **Director** — the same one control a person presses — so every beat exercises the Director as well as the screens behind it. Combat, death and Level Up each have their own handling.
+- **Referee** (`referee.js`) re-derives each test from Chapter 4, never from `skillTest.ts`: TN = Attribute + Skill Rank, a die at/under TN is a Success, a Critical (Natural 1, or at/under Rank on a Tagged skill) is worth two, a Natural 20 always Complicates, pass when Successes ≥ Difficulty, and Trying your Luck rolls against the Luck Attribute. It also checks the vitals invariants and the travel cost.
+
+**Two real bugs the bots found, both fixed**
+- **The Difficulty moved after the dice landed.** `Trade` calls `markTraded()` (and `Scavenge` `markScavenged()`) inside `applyOutcome`, which adds a "+1 already done this Round" auto-modifier the instant the roll resolves. The result panel then showed a Difficulty the test was never rolled against, and `rerollWorstDie` re-judged pass/fail against that wrong number — so an AP re-roll could flip a pass into a fail. `ActionResolver` now freezes `rolledDifficulty` at the moment of the roll and uses it for everything afterwards. *(Found on the very first bot run.)*
+- **Radiation could make death unrecoverable.** `updateRads` floors effective max HP at 1 and the header displays that floor, but `updateHp` used the raw `maxHp - rads`. Once Rads reached max HP the effective maximum went to 0 or below, so every heal clamped back to 0: "Live On" did nothing and the Death panel returned for ever — an unwinnable soft-lock. `updateHp` and `consumeItem` now use the same floor.
+
+Both fixes verified directly (Live On restores HP with Rads 12 vs max HP 8; a Trade rolled at Difficulty 2 still reports 2).
+
+**Running them**
+```
+npm run bots:quick      # one short session, fixed seeds — the CI gate
+npm run bots            # full campaigns, fresh seeds
+npx play-bots run --base <n>    # replay a run exactly
+```
+A run fails on a JS error, a stall (the game needed a control the screen did not offer), a `rules` disagreement with the referee, or a broken invariant. Report: `app/bots/reports/latest/index.html`.
+
+Settled at 11 consecutive clean campaigns (85 actions each) plus the quick gate. Three findings during the port turned out to be the bots' own strategy, not app faults, and were fixed in the adapter rather than the app: fights with spawning foes outlasting the bot (it now tries Retreat, De-escalate and Slaughter in turn, repeatedly), and "Live On" restoring a single HP so the next blow re-kills you — the bots now take a Miraculous Escape after the third knockdown instead of looping. That last one is worth a design thought: living on at 1 HP mid-fight is nearly always immediately fatal.
+
+---
+
 ## Chapter 3 (Character Creation) Rules Audit — ✅ DONE
 
 Full line-by-line audit of the creation flow against the Chapter 3 rulebook text. Verified correct: Population/Reputation ranges + sole-survivor skip, Linked-NPC 4-column rolls and all four NPC sub-tables, Vault Number 1-122, all 32 Known Vaults (numbers/truths/regions), the full 20-row G.O.A.T. table with ranks, the 17-entry Skill Item Table, 15+INT / INT-bonus skill pools with the 5-rank cap and exactly 2 Tags, HP = 5+END, Luck = ⌈LCK/2⌉, Level 1, AP = 0 capped by AGI, the 20-entry Goal table, all 10 Blocker types with correct ranges, outer-edge Blocker Location, and the Unknown-Location skip.

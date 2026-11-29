@@ -8,7 +8,10 @@ import TutorialOverlay from './TutorialOverlay';
 import { useGameState } from '../store/gameState';
 
 export default function Layout() {
-  const { hp, maxHp, rads, ap, maxAp, luck, maxLuck, combatActive } = useGameState();
+  const {
+    hp, maxHp, rads, ap, maxAp, luck, maxLuck, combatActive,
+    supplies, caps, level, xp, round, day, stage, currentSector, inDanger
+  } = useGameState();
 
   const navItems = [
     { name: 'Round', path: '/round', icon: Compass },
@@ -28,7 +31,28 @@ export default function Layout() {
       {/* Header */}
       <header className="border-b-2 border-[#14FF00] p-4 flex justify-between items-center opacity-90">
         <h1 className="text-xl uppercase tracking-widest">Pip-Boy 3000 Mark IV</h1>
-        <div className="flex gap-4 text-sm">
+        <div
+          className="flex gap-4 text-sm"
+          data-bot="vitals"
+          data-bot-hp={hp}
+          data-bot-hpmax={Math.max(1, maxHp - rads)}
+          data-bot-maxhp={maxHp}
+          data-bot-rads={rads}
+          data-bot-ap={ap}
+          data-bot-apmax={maxAp}
+          data-bot-lp={luck}
+          data-bot-lpmax={maxLuck}
+          data-bot-supplies={supplies}
+          data-bot-caps={caps}
+          data-bot-level={level}
+          data-bot-xp={xp}
+          data-bot-round={round}
+          data-bot-day={day}
+          data-bot-stage={stage}
+          data-bot-sector={currentSector}
+          data-bot-danger={String(inDanger)}
+          data-bot-combat={String(combatActive)}
+        >
           <span className="uppercase">HP {hp}/{Math.max(1, maxHp - rads)}</span>
           <span className="uppercase">AP {ap}/{maxAp}</span>
           <span className="uppercase">LP {luck}/{maxLuck}</span>

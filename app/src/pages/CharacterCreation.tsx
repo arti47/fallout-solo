@@ -118,6 +118,7 @@ export default function CharacterCreation() {
         <div className="border-2 border-amber-400 p-3 mb-4 space-y-2 bg-[#1a1405]">
           <button
             onClick={playNow}
+            data-bot="quick-start"
             className="w-full border-2 border-amber-400 text-amber-400 p-4 font-bold uppercase text-base hover:bg-amber-400 hover:text-black transition-colors flex items-center justify-center gap-2 animate-pulse"
           >
             <Zap size={20} /> Play now — roll everything for me

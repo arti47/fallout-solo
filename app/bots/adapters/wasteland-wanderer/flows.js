@@ -1,0 +1,229 @@
+/* wasteland-wanderer flows — how a bot does each thing in the app, through the screen map only
+   (taps and reads, never the app's own code). The session script in index.js strings these
+   together.
+
+   The app has a Director: one big "do this next" control that names the single best next move and
+   performs it when tapped. That is how a person is meant to play, so it is how the bots play —
+   which also means the bots exercise the Director itself on every beat. */
+
+const ref = require("./referee");
+
+const wait = (ctx, ms = 120) => ctx.page.waitForTimeout(ms);
+
+/** The header's readings: HP, AP, LP, Supplies, Caps, Level, XP, Round, stage… */
+const vitals = (ctx) => ctx.screen.read("vitals");
+
+/** At 0 HP the Death panel covers everything, combat included (pg.97): the
+ *  player decides whether this Injury kills them. A bot keeps the story going —
+ *  it lives on, or spends every Luck Point on a Miraculous Escape. Returns true
+ *  if it handled a death screen. */
+async function survive(ctx, bot) {
+  if (await ctx.screen.has("death-wake")) {
+    const e = await ctx.screen.read("death-wake");
+    ctx.log(bot, `miraculous escape: ${(e && e.text) || "wakes"}`);
+    await ctx.screen.tap("death-wake");
+    await wait(ctx, 500);
+    return true;
+  }
+  if (!(await ctx.screen.has("death-live"))) return false;
+
+  // Living on restores a single HP, so in a fight the next blow puts you
+  // straight back here. Grit it out once or twice, then take the Miraculous
+  // Escape the rules keep for exactly this (pg.97/218) rather than loop.
+  bot._revives = (bot._revives || 0) + 1;
+  const canEscape = (await ctx.screen.all("death-escape")).some((b) => !b.disabled);
+  if ((bot.style === "cautious" || bot._revives >= 3) && canEscape) {
+    ctx.log(bot, "down to 0 HP — spends all Luck on a Miraculous Escape");
+    await ctx.screen.tap("death-escape");
+  } else {
+    ctx.log(bot, "down to 0 HP — lives on");
+    await ctx.screen.tap("death-live");
+  }
+  await wait(ctx, 600);
+  const v = await vitals(ctx);
+  // Surviving must leave you alive (pg.97/218).
+  if (v && Number(v.hp) <= 0) {
+    await ctx.find("rules", `Survived the Injury but HP is still ${v.hp}`, "", bot);
+  }
+  return true;
+}
+
+/** Clear whatever a resolved action left on screen (results, confirmations). */
+async function settleScreen(ctx, bot, max = 4) {
+  for (let i = 0; i < max; i++) {
+    if (await ctx.screen.has("ack")) { await ctx.screen.tap("ack"); await wait(ctx, 150); continue; }
+    if (await ctx.screen.has("rest-go")) { await ctx.screen.tap("rest-go"); await wait(ctx, 150); continue; }
+    return;
+  }
+}
+
+/** Roll a Skill Test that is open on screen, then referee the result. */
+async function resolveTest(ctx, bot) {
+  if (!(await ctx.screen.has("roll-go"))) return false;
+  await ctx.need(bot, "roll-go", null, "Roll a Skill Test:");
+  await ctx.screen.waitFor("roll-result", null, 2500);
+  const r = await ctx.screen.read("roll-result");
+  if (r) {
+    ctx.log(bot, `rolled ${r.rolls} vs TN ${r.tn} (Difficulty ${r.difficulty}) → ${r.passed === "true" ? "passed" : "failed"}`);
+    for (const f of ref.roll(r)) await ctx.find(f.type, f.message, f.detail, bot);
+  }
+  await settleScreen(ctx, bot);
+  return true;
+}
+
+/** Fight through whatever combat is on screen until it ends or we run out of patience.
+ *  Some foes bring friends (Feral Ghouls, First Generation Synths), so a fight can outlast any
+ *  patience by design. A player facing that walks away, and so does a bot: once the foes stop
+ *  thinning out it switches to Talk Down or Flee, which the rules offer for exactly this. */
+async function fight(ctx, bot, maxTurns = 60) {
+  let bestCount = Infinity;      // fewest foes seen so far
+  let sinceProgress = 0;         // turns since that number last dropped
+  let bailing = false;
+  // Not every way out is open: the Dead End Combat State forbids Retreat, and
+  // Feral foes cannot be De-escalated. Work through them rather than betting on
+  // one, and go back to swinging if none of them land.
+  const ways = ["Retreat", "De-escalate", "Slaughter"];
+  let wayIndex = 0;
+  bot._revives = 0;                 // patience for being knocked down, per fight
+  for (let turn = 0; turn < maxTurns; turn++) {
+    const v = await vitals(ctx);
+    if (!v || v.combat !== "true") return;
+
+    // Dropping to 0 HP mid-fight puts the Death panel over the board.
+    if (await survive(ctx, bot)) continue;
+
+    // The spotlight modals own the screen while they are up, newest first.
+    if (await ctx.screen.has("endure-go")) { await ctx.screen.tap("endure-go"); await wait(ctx, 600); continue; }
+    if (await ctx.screen.has("complication")) {
+      const opts = await ctx.screen.all("complication");
+      const pick = ctx.intent(bot, opts.map((o) => o.option)) || opts[0].option;
+      await ctx.screen.tap("complication", { where: { option: pick } });
+      ctx.log(bot, `complication: ${pick}`);
+      await wait(ctx, 500);
+      continue;
+    }
+    if (await ctx.screen.has("combat-continue")) {
+      const r = await ctx.screen.read("roll-result");
+      if (r) for (const f of ref.roll(r)) await ctx.find(f.type, f.message, f.detail, bot);
+      await ctx.screen.tap("combat-continue");
+      await wait(ctx, 600);
+      continue;
+    }
+    if (await ctx.screen.has("additional-done")) { await ctx.screen.tap("additional-done"); await wait(ctx, 500); continue; }
+    if (await ctx.screen.has("combat-finish")) {
+      const end = await ctx.screen.read("combat-finish");
+      ctx.log(bot, `the fight ends: ${end && end.kind}`);
+      await ctx.screen.tap("combat-finish");
+      await wait(ctx, 500);
+      return;
+    }
+
+    // The board itself: attack a foe, or take a non-attack way out.
+    const foes = await ctx.screen.all("foe");
+    const live = foes.filter((f) => !f.disabled);
+
+    // Are we actually winning? Count every foe on the board, tappable or not.
+    if (foes.length < bestCount) { bestCount = foes.length; sinceProgress = 0; }
+    else sinceProgress++;
+    if (!bailing && sinceProgress >= 8) {
+      bailing = true;
+      wayIndex = bot.style === "fighter" ? 1 : 0;   // a fighter talks before it runs
+      sinceProgress = 0;
+    }
+    if (bailing) {
+      if (wayIndex >= ways.length) {
+        // None of them got us out — swing again for a while, then try the whole
+        // set afresh. A Retreat ends the fight win or lose, so repeating it is
+        // the reliable way out of anything but a Dead End.
+        bailing = false;
+        wayIndex = 0;
+        sinceProgress = 0;
+      } else {
+        const way = ways[wayIndex];
+        if (await ctx.screen.has("combat-mode", { mode: way })) {
+          await ctx.screen.tap("combat-mode", { where: { mode: way } });
+          await wait(ctx, 250);
+        }
+        if (await ctx.screen.has("combat-go")) {
+          ctx.log(bot, `the fight is not thinning out (${foes.length} foes) — trying ${way}`);
+          await ctx.screen.tap("combat-go");
+          await wait(ctx, 700);
+          wayIndex++;          // if that did not end it, try the next way out
+          continue;
+        }
+        wayIndex++;            // this way is not on offer at all
+        continue;
+      }
+    }
+
+    if (live.length) {
+
+      // Threat sets the Oppose Difficulty (pg.98), so a cautious bot picks the weakest.
+      const order = bot.style === "cautious"
+        ? [...live].sort((a, b) => Number(a.threat) - Number(b.threat))
+        : [...live].sort((a, b) => Number(b.threat) - Number(a.threat));
+      const target = order[0];
+      await ctx.screen.tap("foe", { where: { name: target.name } });
+      ctx.log(bot, `attacks ${target.name} (Threat ${target.threat})`);
+      await wait(ctx, 700);
+      continue;
+    }
+
+    // No foe is tappable: either a non-attack mode is selected, or it is the
+    // enemy's beat. Chaos bots sometimes switch mode; everyone else waits.
+    if (await ctx.screen.has("combat-go")) {
+      await ctx.screen.tap("combat-go");
+      await wait(ctx, 700);
+      continue;
+    }
+    await wait(ctx, 900);
+  }
+  const left = await ctx.screen.all("foe");
+  await ctx.find(
+    "stall",
+    "The fight never ended",
+    `after ${maxTurns} turns, with ${left.length} foe(s) still up — Flee and Talk Down did not get out either`,
+    bot
+  );
+}
+
+/** One beat of play: do what the Director says, then clear up after it. */
+async function beat(ctx, bot) {
+  const before = await vitals(ctx);
+
+  if (await survive(ctx, bot)) return "survived";
+
+  // Combat takes over the screen and drives itself.
+  if (before && before.combat === "true") { await fight(ctx, bot); return "fight"; }
+
+  const step = await ctx.screen.read("next-step");
+  if (!step) {
+    const note = await ctx.screen.read("next-step-note");
+    if (note) { await wait(ctx, 800); return "waiting"; }
+    await ctx.find("stall", "The Director offered nothing to do", `stage ${before && before.stage}`, bot);
+    return "stall";
+  }
+
+  const kind = step.kind;
+  await ctx.need(bot, "next-step", null, `Do what the Director says (${kind}):`);
+  ctx.log(bot, `Director: ${step.text}`);
+  await wait(ctx, 500);
+
+  // Level Up opens the Perk picker; the app can choose one for you.
+  if (kind === "levelUp" && (await ctx.screen.has("levelup-auto"))) {
+    await ctx.screen.tap("levelup-auto");
+    await wait(ctx, 400);
+  }
+  // An Action that needs a Skill Test opens the resolver.
+  await resolveTest(ctx, bot);
+  await settleScreen(ctx, bot);
+
+  if (kind === "travel") {
+    const after = await vitals(ctx);
+    for (const f of ref.travel(before, after)) await ctx.find(f.type, f.message, f.detail, bot);
+  }
+  if (kind === "fight") { await fight(ctx, bot); }
+  return kind;
+}
+
+module.exports = { wait, vitals, beat, fight, resolveTest, settleScreen, survive };
