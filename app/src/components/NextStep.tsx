@@ -27,6 +27,10 @@ export default function NextStep({ step, onGo }: { step: DirectorStep; onGo: (st
       {actionable ? (
         <button
           onClick={() => onGo(step)}
+          data-bot="next-step"
+          data-bot-kind={step.kind}
+          data-bot-square={step.square ?? ""}
+          data-bot-action={step.action ?? ""}
           className={`w-full border-2 rounded-sm p-4 font-bold text-base uppercase flex items-center justify-between gap-2 transition-colors hover:text-black ${accent}`}
         >
           <span className="flex items-center gap-2 text-left">
@@ -36,7 +40,11 @@ export default function NextStep({ step, onGo }: { step: DirectorStep; onGo: (st
           <ChevronRight size={20} className="shrink-0" />
         </button>
       ) : (
-        <div className={`w-full border-2 rounded-sm p-4 font-bold text-base uppercase flex items-center gap-2 ${terminal ? 'border-amber-400 text-amber-400' : 'border-red-500 text-red-500'}`}>
+        <div
+          data-bot="next-step-note"
+          data-bot-kind={step.kind}
+          className={`w-full border-2 rounded-sm p-4 font-bold text-base uppercase flex items-center gap-2 ${terminal ? 'border-amber-400 text-amber-400' : 'border-red-500 text-red-500'}`}
+        >
           <Swords size={18} className="shrink-0" /> {step.label}
         </div>
       )}

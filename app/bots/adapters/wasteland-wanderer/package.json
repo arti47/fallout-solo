@@ -1,0 +1,6 @@
+{
+  "name": "wasteland-wanderer-adapter",
+  "private": true,
+  "type": "commonjs",
+  "main": "index.js"
+}

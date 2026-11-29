@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+# play-bots
+bots/reports/
+bots/.drive/
+
+# play-bots root-based build
+dist-bots

@@ -777,6 +777,10 @@ export default function CombatView({ onExit, initialAction = 'Oppose' }: CombatV
               key={foe.id}
               disabled={!tappable}
               onClick={() => choosingNext ? pickNextFoe(foe.id) : beginAction('Oppose', foe.id)}
+              data-bot="foe"
+              data-bot-name={foe.template.name}
+              data-bot-threat={foe.currentThreat}
+              data-bot-buffs={foe.buffs.join('|')}
               className={`w-full border rounded-sm p-2.5 flex justify-between items-center text-left transition-all
                 ${flashFoeId === foe.id ? 'border-red-500 bg-red-500/30' : choosingNext ? 'border-amber-400/70' : 'border-[#14FF00]/60'}
                 ${tappable ? 'hover:border-red-500 hover:bg-red-500/10 cursor-pointer active:scale-[0.99]' : 'opacity-90'}`}
@@ -813,6 +817,8 @@ export default function CombatView({ onExit, initialAction = 'Oppose' }: CombatV
                   key={a}
                   disabled={disabled}
                   onClick={() => { setSelectedAction(a); setSolutionIdx(0); setWeaponPicker(false); }}
+                  data-bot="combat-mode"
+                  data-bot-mode={a}
                   className={`flex flex-col items-center gap-1 py-2 border rounded-sm text-[10px] font-bold transition-colors
                     ${selectedAction === a ? 'bg-[#14FF00] text-black border-[#14FF00]' : 'border-[#14FF00]/40 hover:border-[#14FF00]'}
                     ${disabled ? 'opacity-25' : ''}`}
@@ -883,6 +889,8 @@ export default function CombatView({ onExit, initialAction = 'Oppose' }: CombatV
           ) : (
             <button
               onClick={() => beginAction(selectedAction)}
+              data-bot="combat-go"
+              data-bot-mode={selectedAction}
               className="w-full border-2 border-[#14FF00] rounded-sm p-3 font-bold hover:bg-[#14FF00] hover:text-black flex items-center justify-center gap-2"
             >
               <Dices size={16} /> {ACTION_META[selectedAction].label}
@@ -923,7 +931,7 @@ export default function CombatView({ onExit, initialAction = 'Oppose' }: CombatV
             </div>
           )}
           {!choosingNext && (
-            <button onClick={doneAdditional} className="w-full border-2 border-[#14FF00] rounded-sm p-2 font-bold hover:bg-[#14FF00] hover:text-black">
+            <button onClick={doneAdditional} data-bot="additional-done" className="w-full border-2 border-[#14FF00] rounded-sm p-2 font-bold hover:bg-[#14FF00] hover:text-black">
               Done — foes act
             </button>
           )}
@@ -964,7 +972,19 @@ export default function CombatView({ onExit, initialAction = 'Oppose' }: CombatV
       {phase === 'reveal' && pendingRoll && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/80 p-4">
           <div className="border-2 border-[#14FF00] bg-[#051a05] rounded-sm p-5 w-full max-w-sm text-center space-y-4">
-            <div className="text-xs uppercase opacity-70">{ACTION_META[pendingRoll.action].label} · diff {pendingRoll.difficulty} · {pendingRoll.sol.skill}</div>
+            <div
+              className="text-xs uppercase opacity-70"
+              data-bot="roll-result"
+              data-bot-rolls={pendingRoll.outcome.rolls.join(',')}
+              data-bot-tn={pendingRoll.outcome.targetNumber}
+              data-bot-crit={pendingRoll.outcome.critThreshold}
+              data-bot-difficulty={pendingRoll.difficulty}
+              data-bot-successes={pendingRoll.outcome.successes}
+              data-bot-complications={pendingRoll.outcome.complications}
+              data-bot-passed={String(pendingRoll.outcome.passed)}
+              data-bot-tryluck={String(pendingRoll.outcome.tryLuck)}
+              data-bot-action={pendingRoll.action}
+            >{ACTION_META[pendingRoll.action].label} · diff {pendingRoll.difficulty} · {pendingRoll.sol.skill}</div>
             <div className="flex justify-center gap-3">
               {pendingRoll.outcome.rolls.map((r, i) => {
                 const crit = !pendingRoll.outcome.tryLuck && r <= pendingRoll.outcome.critThreshold;
@@ -990,7 +1010,7 @@ export default function CombatView({ onExit, initialAction = 'Oppose' }: CombatV
                     <RotateCcw size={14} /> Re-roll worst die (1 AP)
                   </button>
                 )}
-                <button onClick={applyRoll} className="w-full border-2 border-[#14FF00] rounded-sm p-3 font-bold hover:bg-[#14FF00] hover:text-black">
+                <button onClick={applyRoll} data-bot="combat-continue" className="w-full border-2 border-[#14FF00] rounded-sm p-3 font-bold hover:bg-[#14FF00] hover:text-black">
                   Continue
                 </button>
               </>
@@ -1021,7 +1041,7 @@ export default function CombatView({ onExit, initialAction = 'Oppose' }: CombatV
               <button onClick={() => resolveEndure(false)} className="flex-1 border border-red-500 text-red-500 rounded-sm p-3 text-sm hover:bg-red-500 hover:text-black">
                 Take {pendingDamage.dmg.amount}
               </button>
-              <button onClick={() => resolveEndure(true)} className="flex-1 border-2 border-[#14FF00] rounded-sm p-3 text-sm font-bold hover:bg-[#14FF00] hover:text-black animate-pulse">
+              <button onClick={() => resolveEndure(true)} data-bot="endure-go" className="flex-1 border-2 border-[#14FF00] rounded-sm p-3 text-sm font-bold hover:bg-[#14FF00] hover:text-black animate-pulse">
                 ENDURE!
               </button>
             </div>
@@ -1035,7 +1055,7 @@ export default function CombatView({ onExit, initialAction = 'Oppose' }: CombatV
           <div className="border-2 border-red-500 bg-[#1a0505] rounded-sm p-4 w-full max-w-sm space-y-2">
             <div className="font-bold text-red-500">⚠ COMPLICATION! Choose what goes wrong:</div>
             {pendingComplication.map(option => (
-              <button key={option} onClick={() => applyComplication(option)}
+              <button key={option} onClick={() => applyComplication(option)} data-bot="complication" data-bot-option={option}
                 className="block w-full text-left text-sm rounded-sm border border-red-500/50 p-3 hover:bg-red-500 hover:text-black normal-case">
                 {option}
               </button>
@@ -1065,7 +1085,7 @@ export default function CombatView({ onExit, initialAction = 'Oppose' }: CombatV
                 <div className="opacity-60">No loot recovered.</div>
               )}
             </div>
-            <button onClick={finishExit} className="w-full border-2 border-[#14FF00] rounded-sm p-3 font-bold hover:bg-[#14FF00] hover:text-black animate-pulse">
+            <button onClick={finishExit} data-bot="combat-finish" data-bot-kind={endState.kind} className="w-full border-2 border-[#14FF00] rounded-sm p-3 font-bold hover:bg-[#14FF00] hover:text-black animate-pulse">
               Continue{endState.toStage === 'journal' ? ' → Journal' : ''}
             </button>
           </div>

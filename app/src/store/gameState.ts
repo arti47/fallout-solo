@@ -368,8 +368,10 @@ export const useGameState = create<GameState>()(
       setVault: (vault) => set({ vault }),
       setMainQuest: (mainQuest) => set({ mainQuest }),
       updateHp: (amount) => set((state) => {
-        // Max HP is reduced by rads
-        const currentMaxHp = state.maxHp - state.rads;
+        // Max HP is reduced by Rads, to a floor of 1 — the same floor updateRads
+        // and the header use. Without it, Rads >= max HP made every heal a no-op
+        // and dying became unrecoverable.
+        const currentMaxHp = Math.max(1, state.maxHp - state.rads);
         // Fast Metabolism (pg.153): every heal is worth more. Damage is untouched.
         const healed = amount > 0 ? amount + perkHealBonus(state.perks) : amount;
         return { hp: Math.max(0, Math.min(currentMaxHp, state.hp + healed)) };
@@ -420,7 +422,7 @@ export const useGameState = create<GameState>()(
         let newJournal = state.journalText;
 
         if (item.effects) {
-          if (item.effects.hp) newHp = Math.max(0, Math.min(state.maxHp - state.rads, state.hp + item.effects.hp));
+          if (item.effects.hp) newHp = Math.max(0, Math.min(Math.max(1, state.maxHp - state.rads), state.hp + item.effects.hp));
           if (item.effects.ap) newAp = Math.max(0, Math.min(state.maxAp, state.ap + item.effects.ap));
           if (item.effects.rads) {
             newRads = Math.max(0, state.rads + item.effects.rads);

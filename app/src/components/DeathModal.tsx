@@ -137,7 +137,7 @@ export default function DeathModal() {
               <Skull className="inline mr-2" size={18} /> Write the Epilogue
             </button>
           ) : (
-            <button onClick={() => { setEscape(null); if (hp === 0) updateHp(1); }} className="w-full border-2 border-amber-400 p-4 font-bold hover:bg-amber-400 hover:text-black transition-colors">
+            <button onClick={() => { setEscape(null); if (hp === 0) updateHp(1); }} data-bot="death-wake"  className="w-full border-2 border-amber-400 p-4 font-bold hover:bg-amber-400 hover:text-black transition-colors">
               Wake Up…
             </button>
           )}
@@ -171,6 +171,7 @@ export default function DeathModal() {
         <div className="flex flex-col gap-3 w-full">
           <button
             onClick={handleLiveOn}
+            data-bot="death-live" 
             className="w-full border-2 border-[#14FF00] text-[#14FF00] p-3 font-bold tracking-widest hover:bg-[#14FF00] hover:text-black transition-colors"
           >
             The Answer Is No — Live On (1 HP)
@@ -178,6 +179,7 @@ export default function DeathModal() {
 
           <button
             onClick={handleMiraculousEscape}
+            data-bot="death-escape"
             disabled={luck < 1}
             className="w-full border-2 border-amber-400 text-amber-400 p-3 font-bold tracking-widest hover:bg-amber-400 hover:text-black transition-colors disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-amber-400"
           >
@@ -186,6 +188,7 @@ export default function DeathModal() {
 
           <button
             onClick={handleEndStory}
+            data-bot="death-end" 
             className="w-full border-2 border-red-500 p-3 font-bold tracking-widest hover:bg-red-500 hover:text-black transition-colors flex justify-center items-center gap-2"
           >
             <Skull size={18} /> This Is the End — Epilogue

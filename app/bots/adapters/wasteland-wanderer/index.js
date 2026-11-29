@@ -1,0 +1,126 @@
+/* wasteland-wanderer adapter for play-bots — *Fallout: Wasteland Wanderer*, a SOLO tabletop RPG.
+   One player, no GM, no shared device: the only mode is solo, and there is no `network(mode)`.
+
+   The app is a Vite SPA served under /fallout-solo/ on Pages, so the bots play a root-based build
+   (`npm run build:bots` → dist-bots), which the `bots` scripts make before every run.
+
+   How the bots play: the app has a Director — one control that names the single best next move and
+   performs it when tapped. That is how a person plays, so the bots press it too, which exercises
+   the Director on every beat as well as the screens behind it. */
+const F = require("./flows");
+const ref = require("./referee");
+
+const MODES = ["solo"];
+
+module.exports = {
+  name: "wasteland-wanderer",
+  appRoot: "dist-bots",         // root-based build; `npm run build:bots` writes it
+  entry: "/index.html",
+  viewport: { width: 390, height: 844 },
+  blockRoutes: ["**/fonts.googleapis.com/**", "**/fonts.gstatic.com/**"],
+  modes: MODES,
+  quickModes: MODES,
+  quick: { sessions: 1, scenes: 2, beats: 8 },
+  full: { sessions: 3, scenes: 3, beats: 14 },
+  modeLabel: () => "Solo (1 Vault Dweller)",
+  seats: () => [{ role: "player", seat: 1 }],
+  network: () => null,          // solo game, one device
+
+  // Start from a clean save every run so a session is reproducible from its seed.
+  initScript() {
+    return `(() => { try { localStorage.clear(); } catch (_) {} })();`;
+  },
+
+  // The core's names → this app's tags.
+  screenMap: {
+    "dialog-close": { css: "[data-bot=ack], [aria-label='Dismiss']" },
+  },
+
+  // What each play style leans towards in this game.
+  styleHints: {
+    fighter:  { prefer: ["Fight", "Scavenge"], target: "highest-threat" },
+    caster:   { prefer: ["Explore", "Meet"], target: "highest-threat" },
+    cautious: { prefer: ["Rest", "Patch Up", "Find Supplies"], target: "lowest-threat" },
+    chaos:    { prefer: ["Fight", "Trade", "Scavenge"], target: "highest-threat" },
+  },
+
+  async setup(ctx) {
+    const p = ctx.bots.find((b) => b.role === "player");
+    // Character creation is seven stages; the app can roll a legal Dweller in one tap.
+    await ctx.act(p, "roll a Vault Dweller and leave the Vault", async () => {
+      await ctx.screen.waitFor("quick-start", null, 6000);
+      await ctx.need(p, "quick-start", null, "Start a character:");
+      await F.wait(ctx, 700);
+      await ctx.screen.closeDialogs(3);
+      await F.wait(ctx, 400);
+      const v = await F.vitals(ctx);
+      if (!v) { await ctx.find("stall", "No vitals after character creation — the game never started", "", p); return; }
+      ctx.log(p, `Level ${v.level}, HP ${v.hp}/${v.hpmax}, ${v.supplies} Supplies, Round ${v.round}`);
+      // Stage 2 gives every Attribute 4 and 12 more to spend; HP is 5 + END (pg.61-68).
+      if (Number(v.hpmax) < 6) await ctx.find("rules", `A new Dweller has only ${v.hpmax} max HP; HP is 5 + Endurance, so at least 9`, "", p);
+      if (Number(v.supplies) !== 2) await ctx.find("rules", `A new Dweller starts with ${v.supplies} Supplies; the book grants exactly 2 (pg.69)`, "", p);
+      if (Number(v.level) !== 1) await ctx.find("rules", `A new Dweller starts at Level ${v.level}; the book starts at 1`, "", p);
+      if (Number(v.ap) !== 0) await ctx.find("rules", `A new Dweller starts with ${v.ap} AP; AP is earned in play and starts at 0`, "", p);
+    });
+  },
+
+  async playSession(ctx, si) {
+    const p = ctx.bots.find((b) => b.role === "player");
+    const beats = ctx.opts.beats * ctx.opts.scenes;
+    let lastRound = null;
+    for (let k = 0; k < beats; k++) {
+      const ok = await ctx.act(p, `beat ${k + 1} of session ${si + 1}`, () => F.beat(ctx, p));
+      if (!ok) break;
+      const v = await F.vitals(ctx);
+      if (v && v.round !== lastRound) { ctx.log(p, `— Round ${v.round}, Day ${v.day}, Square ${v.sector} —`); lastRound = v.round; }
+    }
+  },
+
+  async finish(ctx) {},
+
+  // The story the bots wrote, for the report.
+  async story(ctx) {
+    const v = await F.vitals(ctx);
+    if (!v) return [];
+    return [{
+      kind: "summary",
+      text: `Survived ${Number(v.round) - 1} Round(s) to Day ${v.day}. ` +
+            `Level ${v.level}, ${v.xp} XP unspent, HP ${v.hp}/${v.hpmax}` +
+            `${Number(v.rads) > 0 ? `, ${v.rads} Rads` : ""}, ` +
+            `${v.supplies} Supplies and ${v.caps} Stack(s) of Caps, on Square ${v.sector}.`,
+    }];
+  },
+
+  // Checked after every action the bots take.
+  async invariants(ctx) {
+    const out = [];
+    const v = await F.vitals(ctx);
+    out.push(...ref.vitals(v));
+    const wide = await ctx.page
+      .evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+      .catch(() => 0);
+    if (wide > 2) out.push({ message: `The page scrolls sideways (${wide}px)` });
+    return out;
+  },
+
+  // The AI player's driver.
+  drive: {
+    route: "() => (location.pathname.split('/').filter(Boolean).pop() || 'stats')",
+    stateLines: `() => {
+      const v = document.querySelector('[data-bot=vitals]');
+      if (!v) return ['No character yet — press "Play now — roll everything for me".'];
+      const d = v.dataset;
+      const step = document.querySelector('[data-bot=next-step]') || document.querySelector('[data-bot=next-step-note]');
+      const foes = [...document.querySelectorAll('[data-bot=foe]')]
+        .map((f) => f.dataset.botName + ' (Threat ' + f.dataset.botThreat + ')');
+      return [
+        'Round ' + d.botRound + ', Day ' + d.botDay + ', Square ' + d.botSector + ' — stage: ' + d.botStage,
+        'HP ' + d.botHp + '/' + d.botHpmax + (Number(d.botRads) ? '  Rads ' + d.botRads : '') +
+          '   AP ' + d.botAp + '/' + d.botApmax + '   LP ' + d.botLp + '/' + d.botLpmax,
+        'Level ' + d.botLevel + ', ' + d.botXp + ' XP   ' + d.botSupplies + ' Supplies, ' + d.botCaps + ' Caps',
+        d.botCombat === 'true' ? 'IN COMBAT — ' + (foes.join(', ') || 'no foes left') : (d.botDanger === 'true' ? 'In danger.' : 'Safe.'),
+        step ? 'Do this next: ' + (step.textContent || '').replace(/\\s+/g, ' ').trim() : 'No suggestion on screen.',
+      ];
+    }`,
+  },
+};

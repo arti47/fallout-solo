@@ -107,6 +107,7 @@ export default function LevelUpModal({ onClose }: Props) {
 
         <button
           onClick={chooseForMe}
+          data-bot="levelup-auto"
           disabled={xp < 1 || visiblePerks.filter(canTake).length === 0}
           className="w-full border-2 border-amber-400 text-amber-400 p-3 mb-3 font-bold uppercase text-sm hover:bg-amber-400 hover:text-black transition-colors disabled:opacity-30 flex items-center justify-center gap-2"
         >

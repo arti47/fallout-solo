@@ -295,7 +295,14 @@ function ActionResolver({ action, onDone, onFoes }: { action: GameAction; onDone
   const [perkModsOff, setPerkModsOff] = useState(false);
   const perkDelta = perkModsOff ? 0 : perkMods.delta;
   const perkFreeRerolls = perkRerolls(perks, perkCtx);
-  const difficulty = Math.max(0, Math.min(5, baseDifficulty + modifierDelta + (repApplied ? repDelta : 0) + autoDelta + perkDelta));
+  const liveDifficulty = Math.max(0, Math.min(5, baseDifficulty + modifierDelta + (repApplied ? repDelta : 0) + autoDelta + perkDelta));
+  // Resolving a test can change its own auto-modifiers: Trade calls markTraded()
+  // and Scavenge markScavenged() inside applyOutcome, which adds a "+1 already
+  // done this Round" the instant the dice land. Freeze the Difficulty the roll
+  // actually used, or the result panel shows a number the test never faced and
+  // a re-roll is judged against the wrong one.
+  const [rolledDifficulty, setRolledDifficulty] = useState<number | null>(null);
+  const difficulty = rolledDifficulty ?? liveDifficulty;
 
   const applyOutcome = (result: TestOutcome): string[] => {
     const notes: string[] = [];
@@ -454,6 +461,7 @@ function ActionResolver({ action, onDone, onFoes }: { action: GameAction; onDone
         return;
       }
       updateCaps(-cost);
+      setRolledDifficulty(difficulty);
       const auto: TestOutcome = {
         rolls: [], targetNumber: 0, critThreshold: 0,
         successes: Math.max(1, difficulty), complications: 0, passed: true, excess: 0, tryLuck: false
@@ -485,6 +493,7 @@ function ActionResolver({ action, onDone, onFoes }: { action: GameAction; onDone
       if (luck < 1) return;
       updateLuck(-1);
     }
+    setRolledDifficulty(difficulty);
     // The carried modifier applies to this one test only.
     if (nextTestModifier !== 0) setNextTestModifier(0);
     const result = runSkillTest(special, skills, {
@@ -563,7 +572,7 @@ function ActionResolver({ action, onDone, onFoes }: { action: GameAction; onDone
           HP {hp}/{effectiveMaxHp} • {supplies} Supplies • {caps} Caps
         </div>
         {healAmount > 0 ? (
-          <button onClick={doRest} className="w-full border-2 border-[#14FF00] p-3 font-bold hover:bg-[#14FF00] hover:text-black animate-pulse">
+          <button onClick={doRest} data-bot="rest-go" className="w-full border-2 border-[#14FF00] p-3 font-bold hover:bg-[#14FF00] hover:text-black animate-pulse">
             Rest — spend {costLabel}, heal {healAmount} HP{hp + healAmount >= effectiveMaxHp ? ' (to full)' : ''}
           </button>
         ) : (
@@ -586,7 +595,7 @@ function ActionResolver({ action, onDone, onFoes }: { action: GameAction; onDone
         <ul className="text-sm normal-case space-y-1">
           {action.success.map((s, i) => <li key={i}>• {s}</li>)}
         </ul>
-        <button onClick={onDone} className="w-full border border-[#14FF00] p-2 hover:bg-[#14FF00] hover:text-black">Done</button>
+        <button onClick={onDone} data-bot="ack" className="w-full border border-[#14FF00] p-2 hover:bg-[#14FF00] hover:text-black">Done</button>
       </div>
     );
   }
@@ -596,7 +605,19 @@ function ActionResolver({ action, onDone, onFoes }: { action: GameAction; onDone
     const patchUpChoice = action.name === 'Patch Up' && outcome.passed && injuries.length > 0 && missingHp > 0;
     return (
       <div className="border-2 border-[#14FF00] p-4 bg-[#051a05] space-y-3">
-        <h4 className={`text-2xl font-bold text-center ${outcome.passed ? 'text-[#14FF00]' : 'text-red-500'}`}>
+        <h4
+          className={`text-2xl font-bold text-center ${outcome.passed ? 'text-[#14FF00]' : 'text-red-500'}`}
+          data-bot="roll-result"
+          data-bot-rolls={outcome.rolls.join(',')}
+          data-bot-tn={outcome.targetNumber}
+          data-bot-crit={outcome.critThreshold}
+          data-bot-difficulty={difficulty}
+          data-bot-successes={outcome.successes}
+          data-bot-complications={outcome.complications}
+          data-bot-passed={String(outcome.passed)}
+          data-bot-tryluck={String(outcome.tryLuck)}
+          data-bot-action={action.name}
+        >
           {action.name}: {outcome.passed ? 'PASSED' : 'FAILED'}
         </h4>
         <div className="text-center text-white">
@@ -793,7 +814,7 @@ function ActionResolver({ action, onDone, onFoes }: { action: GameAction; onDone
           </div>
         )}
 
-        <button onClick={onDone} className="w-full border-2 border-[#14FF00] p-2 font-bold hover:bg-[#14FF00] hover:text-black">
+        <button onClick={onDone} data-bot="ack" className="w-full border-2 border-[#14FF00] p-2 font-bold hover:bg-[#14FF00] hover:text-black">
           Acknowledge
         </button>
       </div>
@@ -917,6 +938,11 @@ function ActionResolver({ action, onDone, onFoes }: { action: GameAction; onDone
         <button onClick={onDone} className="flex-1 border border-[#14FF00] p-2 hover:bg-[#14FF00] hover:text-black">Cancel</button>
         <button
           onClick={roll}
+          data-bot="roll-go"
+          data-bot-difficulty={difficulty}
+          data-bot-tn={solution?.attribute && solution.attribute !== 'Special'
+            ? special[ATTR_KEY_MAP[solution.attribute]] + (skills.find(k => k.name === solution.skill)?.rank ?? 0)
+            : ''}
           disabled={action.name === 'Modify and Repair Gear' && !workItemId}
           className="flex-1 border-2 border-[#14FF00] p-2 font-bold bg-black hover:bg-[#14FF00] hover:text-black disabled:opacity-30 animate-pulse flex items-center justify-center gap-2"
         >
@@ -1861,6 +1887,11 @@ export default function RoundTab() {
                   key={num}
                   disabled={impassable}
                   onClick={() => setSelectedSquare(num)}
+                  data-bot="square"
+                  data-bot-n={num}
+                  data-bot-adjacent={String(adjacent)}
+                  data-bot-explored={String(!!info?.explored)}
+                  data-bot-current={String(isCurrent)}
                   className={`aspect-square flex flex-col items-center justify-center border text-[10px] relative
                     ${impassable ? 'opacity-20 bg-black' : 'cursor-pointer'}
                     ${isCurrent ? 'bg-[#14FF00] text-black font-bold' : ''}
@@ -1891,7 +1922,7 @@ export default function RoundTab() {
               </div>
 
               {adjacentSquares.includes(selectedSquare) && (
-                <button onClick={() => handleTravel()} className="w-full border-2 border-[#14FF00] p-2 font-bold hover:bg-[#14FF00] hover:text-black">
+                <button onClick={() => handleTravel()} data-bot="travel-go" className="w-full border-2 border-[#14FF00] p-2 font-bold hover:bg-[#14FF00] hover:text-black">
                   Travel ({supplies >= 1 ? '-1 Supply' : '-2 HP!'})
                 </button>
               )}
@@ -1948,7 +1979,12 @@ export default function RoundTab() {
             ))}
 
             {/* ---- Auto danger verdict (one-tap override) ---- */}
-            <div className={`border-2 rounded-sm p-3 flex items-center gap-3 ${danger ? 'border-red-500 bg-[#1a0505]' : 'border-[#14FF00] bg-[#051a05]'}`}>
+            <div
+              data-bot="danger-verdict"
+              data-bot-danger={String(danger)}
+              data-bot-auto={String(autoDanger)}
+              className={`border-2 rounded-sm p-3 flex items-center gap-3 ${danger ? 'border-red-500 bg-[#1a0505]' : 'border-[#14FF00] bg-[#051a05]'}`}
+            >
               {danger ? <AlertTriangle size={22} className="text-red-500 shrink-0" /> : <ShieldCheck size={22} className="text-[#14FF00] shrink-0" />}
               <div className="flex-1">
                 <div className={`font-bold ${danger ? 'text-red-500' : 'text-[#14FF00]'}`}>
@@ -2013,6 +2049,7 @@ export default function RoundTab() {
               <div className="space-y-2">
                 <button
                   onClick={() => startCombatWithMode('Oppose')}
+                  data-bot="encounter-fight"
                   className="w-full border-2 border-red-500 text-red-500 rounded-sm p-3 font-bold hover:bg-red-500 hover:text-black animate-pulse flex items-center justify-center gap-2"
                 >
                   <Swords size={18} /> Fight{encounterFoes.length > 0 ? ` — ${encounterFoes.map(f => f.name).join(', ')}` : ''}
@@ -2035,6 +2072,7 @@ export default function RoundTab() {
             ) : (
               <button
                 onClick={() => proceedToAction(false)}
+                data-bot="encounter-proceed"
                 className="w-full border-2 border-[#14FF00] rounded-sm p-3 font-bold hover:bg-[#14FF00] hover:text-black"
               >
                 Proceed — it's Safe →
@@ -2092,6 +2130,7 @@ export default function RoundTab() {
                     : () => setActiveAction(a);
                   return (
                     <button key={a.name} onClick={onClick}
+                      data-bot="action" data-bot-name={a.name} data-bot-category={a.category}
                       className="border border-[#14FF00] p-2 text-sm hover:bg-[#14FF00] hover:text-black text-left">
                       <div className="font-bold">{a.name}</div>
                       <div className="text-[10px] opacity-60 normal-case">{a.quote.slice(0, 40)}…</div>
@@ -2276,7 +2315,7 @@ export default function RoundTab() {
             className="w-full h-40 bg-transparent border border-[#14FF00] p-3 text-white outline-none focus:bg-[#051a05] normal-case placeholder:text-[#14FF00]/30"
             spellCheck="false"
           />
-          <button onClick={finishRound} className="w-full border-2 border-[#14FF00] p-3 font-bold hover:bg-[#14FF00] hover:text-black animate-pulse">
+          <button onClick={finishRound} data-bot="finish-round" className="w-full border-2 border-[#14FF00] p-3 font-bold hover:bg-[#14FF00] hover:text-black animate-pulse">
             Complete Round {round} → Begin Round {round + 1}
           </button>
         </div>
