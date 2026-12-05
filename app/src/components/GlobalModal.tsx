@@ -7,8 +7,13 @@ export default function GlobalModal() {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 font-mono">
-      <div className="border-2 border-[#14FF00] bg-black p-6 max-w-md w-full shadow-[0_0_15px_rgba(20,255,0,0.5)]">
-        <h3 className="text-xl font-bold text-[#14FF00] mb-4 border-b border-[#14FF00] pb-2 uppercase flex items-center gap-2">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="global-modal-title"
+        className="border-2 border-[#14FF00] bg-black p-6 max-w-md w-full shadow-[0_0_15px_rgba(20,255,0,0.5)]"
+      >
+        <h3 id="global-modal-title" className="text-xl font-bold text-[#14FF00] mb-4 border-b border-[#14FF00] pb-2 uppercase flex items-center gap-2">
           {modal.type === 'alert' ? 'SYSTEM ALERT' : 'SYSTEM PROMPT'}
         </h3>
         
@@ -38,7 +43,7 @@ export default function GlobalModal() {
             }}
             className="px-4 py-2 bg-[#14FF00] text-black hover:bg-[#14FF00]/80 uppercase font-bold transition-colors"
           >
-            {modal.type === 'confirm' ? 'Proceed' : 'OK'}
+            {modal.okLabel ?? (modal.type === 'confirm' ? 'Proceed' : 'OK')}
           </button>
         </div>
       </div>

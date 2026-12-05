@@ -329,7 +329,7 @@ Settled at 11 consecutive clean campaigns (85 actions each) plus the quick gate.
 
 ---
 
-## UX Bots — Is The App Easy To Use? — ✅ SET UP (findings not yet acted on)
+## UX Bots — Is The App Easy To Use? — ✅ DONE
 
 Upgraded play-bots to **v1.3.1** and turned on its UX bots. The scripted bots check the *rules*; the
 UX bots check whether **a person** gets through. Twenty-one personas (a total newbie, an impatient
@@ -378,17 +378,75 @@ npx play-bots ux replay <run-id> --video --shrink
 ```
 Report: `app/bots/reports/ux/index.html` (gitignored). Exit 1 on any fail finding.
 
-**One real app bug the UX bots found** (not yet fixed — awaiting a decision)
-- **The Victory card covers a live ENDURE! button.** `finishCombat` (`CombatView.tsx`) sets
-  `endState` but never clears `pendingDamage` (or `pendingComplication`). All three overlays are
-  `z-50` siblings, so when a fight ends while an Endure prompt is pending, the Victory card paints
-  on top of a still-mounted, still-visible, still-focusable `ENDURE!`. A real finger pressing it
-  hits the Victory card instead; a screen reader still reads it. Reported as
-  `blocked: Wanted to tap "ENDURE!", but "VICTORY … Continue" is on top of it`.
-  The likely fix is clearing `pendingDamage` and `pendingComplication` in `finishCombat`.
-- The scripted bots never caught this: `Screen.tap` calls `e.click()` in the page, which ignores
-  overlays. The UX bots tap real coordinates, which is why only they see it. **When a scripted bot
-  and a UX bot disagree about whether a control is pressable, the UX bot is right.**
+**First run: ease 69/100, 141 fails. After the fixes below: ease 95/100, 0 fails, 0 budgets broken.**
+
+**What the UX bots found, and what was done** — every one of these was a real defect, fixed:
+- **Two of the three floating buttons had no accessible name** (`SkillTestModal`, `OracleWidget`;
+  only `MuseWidget` had one). Icon-only, so a screen reader said "button, button" — an `unlabelled`
+  fail *plus* an axe `button-name` serious fail on all seven screens at once, which alone was about
+  95 of the 141 fails. Also nameless: the Level Up ✕ and Stage 1's reroll-NPC dice.
+- **The Victory card covered a live `ENDURE!` button.** `finishCombat` set `endState` without
+  clearing `pendingDamage` / `pendingComplication`. All three overlays are `z-50` siblings, so when
+  a fight ended while an Endure prompt was pending the summary painted on top of a still-mounted,
+  still-focusable ENDURE!. A finger pressing it hit the summary; a screen reader still read it out.
+  Reported as `blocked: Wanted to tap "ENDURE!", but "VICTORY … Continue" is on top of it`.
+  *The scripted bots cannot see this class of bug: `Screen.tap` calls `e.click()` in the page, which
+  ignores overlays, while the UX bots tap real coordinates.* **When a scripted bot and a UX bot
+  disagree about whether a control is pressable, the UX bot is right.**
+- **The 550 ms dice-reveal frame had no controls at all** (`showVerdict` is behind a timeout), so the
+  screen was briefly a dead end with nothing to press or read. Now offers **Skip the dice** — a real
+  way on, which is also what the impatient persona was jabbing at. (A *disabled* button does not
+  count: the checker excludes disabled controls, correctly — it is not a way forward for anyone.)
+- **Creation scrolled sideways at 200% text** (`scrollWidth` 513 vs 390; fine at 100%): two
+  fixed-width button rows. Now `flex-wrap`. It also had **no `<main>` landmark and no `<h1>`**,
+  because it renders outside `Layout`.
+- **The first dialog a new player sees was a dead end**: its only control was "OK", and the checker
+  treats `ok|done|close|cancel|back` as closes, never as ways on. `showAlert` now takes an optional
+  `okLabel` and the quick-start alert says **"Start playing"**. It also had no dialog semantics —
+  `GlobalModal` now has `role="dialog"`, `aria-modal` and `aria-labelledby`.
+- **Tap targets under a fingertip**: the Stats HP/AP/Luck steppers (22×32 — two 44px buttons plus the
+  reading do not fit in a quarter of a phone, so the vitals now go two-up on a phone and four-up from
+  `sm`), EQUIP/USE (63×26), NEW SIDE QUEST / NEW NPC (162×30), the Perk filter chips, the
+  danger-verdict toggle (72×25 — the control that decides whether you walk into a fight) and the
+  side-quest Complete (90×26).
+- **Stats skipped a heading level** (h1 → h3; it was the only tab with no `h2`), and the
+  **Epilogue's "Part n of 4" labels were below the contrast floor** at `opacity-50`.
+- **The app would not load at all on a slow connection.** One 2.46 MB JS chunk — every `build:bots`
+  had been warning about it. The `bad-network` persona (60 kB/s, 400 ms latency) crashed the
+  21-persona run outright with a 30 s navigation timeout, 136 runs in, before any report was written.
+  The 3D dice (`three` + `fiber` + `cannon` + `drei`) are only on screen while a roll animates, so
+  they are now behind `React.lazy` in `LazyDiceRoller`: **initial payload 2.46 MB → 974 kB**
+  (gzip 702 → 314 kB), with the dice chunk fetched on the first roll and then cached by the service
+  worker. That persona now plays all seven tasks at ease 94.
+
+**Judgement calls recorded in `ux.accept`, not silenced** — each with its reason in the adapter:
+`no-primary` / `choice-overload` on the menu screens (Creation, Codex, Data, Action, Combat, Level
+Up — picking from a list *is* the game there, and where one move is best the Director already names
+it in a button twice the size); `out-of-thumb` on Round (the Director sits below the Round header so
+you can always see which Round and square you are on); `lost-place` after a reload (the dialog
+closes, the store persists, the Director re-reads the state); `no-undo` (nothing in this game can be
+undone by design, and a confirmation step would undo the one-tap flow the Director exists for); and
+`no-update-prompt`, which is **not an app fault** — a service worker's own update fetch bypasses
+Playwright page routes, so the bumped `sw.js` is never served and nothing installs. Verified by
+counting requests: the server saw the update fetch while the route did not.
+
+**107 `jargon` warnings are left standing on purpose.** HP, AP, TN, Threat, Rads and Perk are the
+game's vocabulary, and the Codex and the per-screen panel explain them. Accepting it would throw
+away the one signal that would show the app getting *more* jargon-heavy. Note that the panel is
+collapsed by default, so only its one-line summary counts as explanation on screen.
+
+**Two bot-side changes worth knowing about**
+- Relabelling the alert to "Start playing" broke the adapter's own `firstRun()`, which tapped "OK":
+  every task stalled on its first tap. Obvious instantly (28 runs went `✗`) and fixed in the adapter —
+  a reminder that the tasks tap by visible label, so renaming a control is an adapter change too.
+- Naming the FABs made them count as page actions competing with the Director for "which action is
+  this screen asking for". They are identical on every screen and never the next move, so they now
+  carry `data-ux="chrome"` and the adapter's `nav` selector includes it — the same treatment the
+  bottom tab bar already got.
+- `finish-round` no longer asserts "Round 2 appeared". A Round has no fixed length: one run played a
+  fight, a Level Up, three Actions and a second fight in 30 taps and was still in Round 1 because
+  foes kept arriving. It now asserts the Director's actual promise — press it and there is always a
+  next move — which is the thing worth testing.
 
 **Adapter mistakes fixed during the port** (bot, not app)
 - Driving combat through `page.evaluate` clicks bypassed the UX instrumentation entirely — nothing

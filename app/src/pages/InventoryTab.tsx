@@ -64,7 +64,7 @@ export default function InventoryTab() {
                     {(item.type === 'Weapon' || item.type === 'Armor') && (
                       <button 
                         onClick={() => equipGear(item.id)}
-                        className="text-xs border border-[#14FF00] px-2 py-0.5 hover:bg-[#14FF00] hover:text-black"
+                        className="text-xs border border-[#14FF00] px-3 py-2 min-h-11 hover:bg-[#14FF00] hover:text-black"
                       >
                         {item.equipped ? 'UNEQUIP' : 'EQUIP'}
                       </button>
@@ -82,7 +82,7 @@ export default function InventoryTab() {
                           sfx.consume();
                           consumeItem(item.id);
                         }}
-                        className="text-xs border border-[#14FF00] px-2 py-0.5 hover:bg-[#14FF00] hover:text-black"
+                        className="text-xs border border-[#14FF00] px-3 py-2 min-h-11 hover:bg-[#14FF00] hover:text-black"
                       >
                         USE
                       </button>

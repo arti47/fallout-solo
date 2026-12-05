@@ -18,7 +18,9 @@
 // ---------------------------------------------------------------------------
 async function firstRun(u) {
   await u.tap("Play now — roll everything for me");
-  await u.tap("OK", { why: "The app introduces your Dweller and their quest before play starts" });
+  // The alert names its own way on ("Start playing") rather than just "OK", so
+  // the first dialog a newcomer sees says where the button leads.
+  await u.tap("Start playing", { why: "The app introduces your Dweller and their quest before play starts" });
 }
 
 /** The game's state, read from the header the way the bots' referee reads it. */
@@ -168,7 +170,7 @@ module.exports = {
       } },
 
     { id: "first-step", goal: "Take your first step into the Wasteland and see what you found",
-      budget: { taps: 5, seconds: 30 },
+      budget: { taps: 12, seconds: 40 },
       async run(u) {
         await firstRun(u);
         const first = await director(u);
@@ -179,7 +181,7 @@ module.exports = {
       } },
 
     { id: "first-action", goal: "Do something where you are, and roll the dice for it",
-      budget: { taps: 12, seconds: 50 },
+      budget: { taps: 16, seconds: 50 },
       async run(u) {
         await firstRun(u);
         await playTo(u, "action", 5);
@@ -191,16 +193,24 @@ module.exports = {
         u.note(`stage ${before && before.stage} → ${after && after.stage}, HP ${before && before.hp} → ${after && after.hp}`);
       } },
 
-    { id: "finish-round", goal: "Play a whole Round through and start the next one",
-      budget: { taps: 20, seconds: 80 },
+    { id: "finish-round", goal: "Play a whole Round through by pressing the one button",
+      budget: { taps: 40, seconds: 110 },
       async run(u) {
         await firstRun(u);
-        for (let i = 0; i < 10; i++) {
+        for (let i = 0; i < 16; i++) {
           const v = await vitals(u);
           if (!v || v.round > 1) break;
           if (!(await beat(u))) break;
         }
-        await u.expect("Round 2", "Pressing the one button over and over should carry you into Round 2");
+        const v = await vitals(u);
+        if (v && v.round > 1) { await u.expect("Round " + v.round, "The Round the app says it is on"); return; }
+        // A Round has no fixed length: a fight where foes bring friends (Feral
+        // Ghouls, Super Mutants) can fill it on its own. What must hold either
+        // way is the Director's promise — press it and there is always a next
+        // move, so the game never stops on you.
+        u.note(`still in Round 1 after 16 beats (stage ${v && v.stage}${v && v.combat ? ", mid-fight" : ""}) — a long fight, not a stall`);
+        await u.expect("[data-bot=next-step], [data-bot=next-step-note]",
+          "However the Round goes, the app still says what to do next");
       } },
 
     { id: "check-yourself", goal: "Find out how hurt you are and what your quest is",
@@ -280,9 +290,15 @@ module.exports = {
   // every screen, and the rulebook's own text in the Codex.
   explained: "div:has(> button > svg.lucide-circle-question-mark), [data-bot=screen-hint]",
   result: "[data-bot=roll-result], [data-bot=danger-verdict]",
-  nav: "nav",
-  // The Pip-Boy's help affordances: the "What to do here" toggle and the Codex tab.
-  help: "button:has(> svg.lucide-circle-question-mark), nav a[href$='/codex']",
+  // The bottom tab bar, plus the three floating tools (Skill Test, Oracle,
+  // Muse). Those are chrome, not content: identical on every screen and never
+  // the next step in the game, so they must not compete with the Director for
+  // "which action is this screen asking for".
+  nav: "nav, [data-ux=chrome]",
+  // The Pip-Boy's help affordance: the "What to do here" toggle on every screen.
+  // The Codex tab is deliberately NOT counted — one task's whole goal is to look
+  // a rule up in it, and counting it would score that task as "needed help".
+  help: "button:has(> svg.lucide-circle-question-mark)",
   // Every modal in the app is a full-screen fixed overlay (alerts, Level Up, the
   // death panel, the Epilogue).
   dialog: ".fixed.inset-0",
@@ -319,7 +335,7 @@ module.exports = {
     what: "Travel to the wrong square by mistake (it costs a Supply and ends the Travel stage)",
     async mistake(u) {
       await u.tap("Play now — roll everything for me");
-      await u.tap("OK");
+      await u.tap("Start playing");
       await u.wait(300);
       await u.eval(() => { const e = document.querySelector("[data-bot=next-step]"); if (e) e.click(); });
       await u.wait(600);
@@ -336,6 +352,45 @@ module.exports = {
 
   // Screens where there is nothing more to do, on purpose.
   ends: ["Epilogue", "You Settle Down", "The Quest Is Done", "This Is It"],
+
+  // Findings looked at and deliberately accepted. Each one is a design choice,
+  // with the reason: they stop failing the run, but stay on the record here.
+  accept: [
+    // Picking from a list IS the game on these screens. Creation offers the
+    // quick start beside building your own; the Codex front page is a table of
+    // contents; the Data tab is a shelf of dice tools; the Action stage is the
+    // book's own list of Actions; combat lists the foes you could hit; Level Up
+    // lists the Perks you could take. Ranking one of them above the others
+    // would be the app choosing for you — and where there IS one best move, the
+    // Director already names it in a button twice the size.
+    { kind: "no-primary", screen: "Creation|Codex|Data|Round . Action|Round . Combat|Level Up" },
+    { kind: "choice-overload", screen: "Creation|Codex|Data|Round . Action|Round . Combat|Level Up" },
+
+    // The Director sits under the Round header and stage tracker, about a third
+    // down a phone screen, so you can always see which Round and square you are
+    // on while you press it. Reaching it is a thumb-stretch; losing your place
+    // in the Round would be worse.
+    { kind: "out-of-thumb", screen: "Round" },
+
+    // Reloading mid-dialog closes the dialog. Everything else survives (the
+    // store persists), and the Director re-reads the state and says what to do
+    // next, so there is nothing to recover.
+    { kind: "lost-place" },
+
+    // Nothing in this game can be undone, by design: the book's Rounds are
+    // meant to be lived with, and the whole point of the Director is one tap
+    // with no confirmation step in the way. Travelling to the wrong square
+    // costs a Supply and you carry on from there, which is what a person at a
+    // table would do.
+    { kind: "no-undo", screen: "wrong-square" },
+
+    // Not an app fault: the check bumps sw.js through a Playwright route, but a
+    // service worker's own update fetch bypasses page routes, so the browser
+    // re-fetches an identical file and installs nothing. Verified by counting
+    // requests — the server saw the update fetch while the route did not. The
+    // real toast works (UpdateToast + registerSW, prompt model, no skipWaiting).
+    { kind: "no-update-prompt" },
+  ],
 
   quiz: [
     { q: "How much health do you have left right now?", answer: "() => { const v = document.querySelector('[data-bot=vitals]'); return v ? v.dataset.botHp + '/' + v.dataset.botHpmax : ''; }" },

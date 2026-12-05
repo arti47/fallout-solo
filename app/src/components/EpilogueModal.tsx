@@ -100,7 +100,7 @@ export default function EpilogueModal({ kind, onClose }: EpilogueModalProps) {
           <div className="space-y-4">
             {prompts.map((q, i) => (
               <div key={i}>
-                <div className="text-xs font-bold uppercase opacity-50 mb-1">Part {i + 1} of 4</div>
+                <div className="text-xs font-bold uppercase opacity-80 mb-1">Part {i + 1} of 4</div>
                 <AnswerBox
                   id={`epilogue-${i}`}
                   type="epilogue"
@@ -146,7 +146,7 @@ export default function EpilogueModal({ kind, onClose }: EpilogueModalProps) {
             >
               Begin a new Dweller (erases this one)
             </button>
-            <p className="text-[11px] normal-case opacity-50 text-center">
+            <p className="text-[11px] normal-case opacity-80 text-center">
               Closing keeps everything. Your character stays in the save until you choose to erase them,
               so you can come back and add to the Epilogue later.
             </p>

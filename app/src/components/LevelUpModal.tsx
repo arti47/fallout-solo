@@ -88,7 +88,7 @@ export default function LevelUpModal({ onClose }: Props) {
       <div className="relative bg-black border-2 border-[#14FF00] w-full max-w-lg p-4 uppercase max-h-[85vh] flex flex-col">
         <div className="flex justify-between items-center border-b-2 border-[#14FF00] pb-2 mb-3">
           <h2 className="text-xl font-bold">Level Up — Choose a Perk</h2>
-          <button onClick={onClose} className="hover:text-white"><X size={20} /></button>
+          <button onClick={onClose} aria-label="Close Level Up" className="hover:text-white p-2 -m-2"><X size={20} /></button>
         </div>
 
         <div className="flex justify-between items-center mb-3 text-sm">
@@ -96,11 +96,11 @@ export default function LevelUpModal({ onClose }: Props) {
           <div className="flex gap-1">
             <button
               onClick={() => setFilter('available')}
-              className={`border px-2 py-1 text-xs ${filter === 'available' ? 'bg-[#14FF00] text-black border-[#14FF00]' : 'border-[#14FF00]/50'}`}
+              className={`border px-3 py-2 min-h-11 text-xs ${filter === 'available' ? 'bg-[#14FF00] text-black border-[#14FF00]' : 'border-[#14FF00]/50'}`}
             >Available</button>
             <button
               onClick={() => setFilter('all')}
-              className={`border px-2 py-1 text-xs ${filter === 'all' ? 'bg-[#14FF00] text-black border-[#14FF00]' : 'border-[#14FF00]/50'}`}
+              className={`border px-3 py-2 min-h-11 text-xs ${filter === 'all' ? 'bg-[#14FF00] text-black border-[#14FF00]' : 'border-[#14FF00]/50'}`}
             >All</button>
           </div>
         </div>

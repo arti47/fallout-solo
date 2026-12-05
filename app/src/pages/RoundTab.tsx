@@ -1998,7 +1998,7 @@ export default function RoundTab() {
               </div>
               <button
                 onClick={() => { setDangerOverride(!danger); setEncounterScene({ danger: !danger }); }}
-                className={`shrink-0 border rounded-sm px-2 py-1 text-[10px] uppercase ${danger ? 'border-[#14FF00] text-[#14FF00] hover:bg-[#14FF00] hover:text-black' : 'border-red-500 text-red-500 hover:bg-red-500 hover:text-black'}`}
+                className={`shrink-0 border rounded-sm px-3 py-2 min-h-11 text-[10px] uppercase ${danger ? 'border-[#14FF00] text-[#14FF00] hover:bg-[#14FF00] hover:text-black' : 'border-red-500 text-red-500 hover:bg-red-500 hover:text-black'}`}
               >
                 {danger ? "It's safe" : 'Dangerous'}
               </button>
@@ -2196,7 +2196,7 @@ export default function RoundTab() {
                         </span>
                         <button
                           onClick={() => completeSideQuest(i)}
-                          className="border border-amber-400 text-amber-400 px-2 py-0.5 shrink-0 hover:bg-amber-400 hover:text-black uppercase"
+                          className="border border-amber-400 text-amber-400 px-3 py-2 min-h-11 shrink-0 hover:bg-amber-400 hover:text-black uppercase"
                         >
                           Complete
                         </button>

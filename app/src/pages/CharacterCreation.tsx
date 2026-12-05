@@ -43,7 +43,8 @@ export default function CharacterCreation() {
     showAlert(
       `${made.name}, of Vault ${made.vault}.\n\n` +
       `Your quest: ${made.goal}\nIn your way: ${made.blocker}\n\n` +
-      `Everything is rolled. Just press the big green button each Round — it tells you exactly what to do.`
+      `Everything is rolled. Just press the big green button each Round — it tells you exactly what to do.`,
+      'Start playing'
     );
     navigate('/round');
   };
@@ -109,10 +110,10 @@ export default function CharacterCreation() {
   };
 
   return (
-    <div className="flex flex-col h-full max-w-2xl mx-auto border-2 border-[#14FF00] p-4 bg-black">
-      <h2 className="text-2xl mb-4 text-center uppercase tracking-wider border-b-2 border-[#14FF00] pb-2 font-bold">
+    <main className="flex flex-col h-full max-w-2xl mx-auto border-2 border-[#14FF00] p-4 bg-black">
+      <h1 className="text-2xl mb-4 text-center uppercase tracking-wider border-b-2 border-[#14FF00] pb-2 font-bold">
         Vault-Tec Registration
-      </h2>
+      </h1>
       
       {step === 1 && (
         <div className="border-2 border-amber-400 p-3 mb-4 space-y-2 bg-[#1a1405]">
@@ -140,11 +141,11 @@ export default function CharacterCreation() {
         {step === 7 && <Step7Quest />}
       </div>
 
-      <div className="mt-4 pt-4 border-t-2 border-[#14FF00] flex justify-between uppercase font-bold">
+      <div className="mt-4 pt-4 border-t-2 border-[#14FF00] flex flex-wrap gap-2 justify-between uppercase font-bold">
         <button 
           onClick={handlePrev} 
           disabled={step === 1}
-          className="px-6 py-3 border-2 border-[#14FF00] disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-[#14FF00] hover:bg-[#14FF00] hover:text-black transition-colors"
+          className="px-6 py-3 border-2 border-[#14FF00] min-w-0 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-[#14FF00] hover:bg-[#14FF00] hover:text-black transition-colors"
         >
           Previous
         </button>
@@ -152,19 +153,19 @@ export default function CharacterCreation() {
         {step < 7 ? (
           <button 
             onClick={handleNext}
-            className="px-6 py-3 border-2 border-[#14FF00] hover:bg-[#14FF00] hover:text-black transition-colors"
+            className="px-6 py-3 border-2 border-[#14FF00] min-w-0 hover:bg-[#14FF00] hover:text-black transition-colors"
           >
             Next Step
           </button>
         ) : (
           <button 
             onClick={handleFinish}
-            className="px-6 py-3 border-2 border-[#14FF00] bg-[#051a05] hover:bg-[#14FF00] hover:text-black transition-colors animate-pulse"
+            className="px-6 py-3 border-2 border-[#14FF00] min-w-0 bg-[#051a05] hover:bg-[#14FF00] hover:text-black transition-colors animate-pulse"
           >
             Enter Wasteland
           </button>
         )}
       </div>
-    </div>
+    </main>
   );
 }

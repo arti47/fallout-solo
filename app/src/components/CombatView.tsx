@@ -357,6 +357,9 @@ export default function CombatView({ onExit, initialAction = 'Oppose' }: CombatV
       addCombatLog(loot.log);
     });
     defeatedFoes.current = [];
+    // Clear any prompt still on screen before the summary covers it (see above).
+    setPendingDamage(null);
+    setPendingComplication(null);
     setEndState({ kind, toStage });
   };
 
@@ -1015,7 +1018,12 @@ export default function CombatView({ onExit, initialAction = 'Oppose' }: CombatV
                 </button>
               </>
             ) : (
-              <div className="text-sm opacity-50 animate-pulse">Rolling…</div>
+              <>
+                <div className="text-sm opacity-50 animate-pulse">Rolling…</div>
+                <button onClick={() => setShowVerdict(true)} className="w-full border-2 border-[#14FF00] rounded-sm p-3 font-bold hover:bg-[#14FF00] hover:text-black">
+                  Skip the dice
+                </button>
+              </>
             )}
           </div>
         </div>

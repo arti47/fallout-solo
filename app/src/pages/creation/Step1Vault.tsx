@@ -91,16 +91,16 @@ export default function Step1Vault() {
         then Vault Number and Region. Sole survivors (Population 1-4) skip Reputation.
       </p>
 
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <button
           onClick={randomizeVault}
-          className="flex-1 border-2 border-[#14FF00] p-3 text-lg text-center font-bold hover:bg-[#14FF00] hover:text-black transition-colors"
+          className="flex-1 min-w-[12rem] border-2 border-[#14FF00] p-3 text-lg text-center font-bold hover:bg-[#14FF00] hover:text-black transition-colors"
         >
           Roll Vault (All Steps)
         </button>
         <button
           onClick={() => setShowKnownVaults(!showKnownVaults)}
-          className="flex-1 border-2 border-[#14FF00] p-3 text-center hover:bg-[#14FF00] hover:text-black transition-colors"
+          className="flex-1 min-w-[12rem] border-2 border-[#14FF00] p-3 text-center hover:bg-[#14FF00] hover:text-black transition-colors"
         >
           Known Vaults…
         </button>
@@ -145,7 +145,7 @@ export default function Step1Vault() {
           <div className="flex flex-col">
             <div className="flex justify-between items-center">
               <span className="opacity-70 text-sm">Step 4 — Linked NPC (4 rolls):</span>
-              <button onClick={rerollNpc} className="hover:text-white transition-colors"><Dices size={16} /></button>
+              <button onClick={rerollNpc} aria-label="Roll a different linked NPC" className="hover:text-white transition-colors p-2 -m-2"><Dices size={16} /></button>
             </div>
             <span className="font-bold text-white text-lg mt-1">{vault.npcName}</span>
             {vault.npcDetails && <span className="text-xs opacity-70">{vault.npcDetails}</span>}

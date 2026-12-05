@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { HelpCircle, X } from 'lucide-react';
-import DiceRoller from './dice/DiceRoller';
+import DiceRoller from './dice/LazyDiceRoller';
 import AnswerBox from './AnswerBox';
 import { useGameState } from '../store/gameState';
 import { sfx } from '../utils/sound';
@@ -84,9 +84,10 @@ export default function OracleWidget() {
 
   return (
     <>
-      <div className="fixed bottom-20 left-4 z-40 flex flex-col-reverse items-start gap-2">
+      <div data-ux="chrome" className="fixed bottom-20 left-4 z-40 flex flex-col-reverse items-start gap-2">
         <button
           onClick={() => setIsOpen(!isOpen)}
+          aria-label={isOpen ? 'Close the Oracle' : 'Ask the Oracle a yes/no question'}
           className="w-14 h-14 bg-black border-2 border-[#14FF00] rounded-full flex items-center justify-center text-[#14FF00] hover:bg-[#14FF00] hover:text-black transition-colors shadow-[0_0_15px_#14FF00]"
         >
           {isOpen ? <X size={28} /> : <HelpCircle size={28} />}
