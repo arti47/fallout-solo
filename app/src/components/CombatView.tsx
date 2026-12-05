@@ -122,6 +122,13 @@ export default function CombatView({ onExit, initialAction = 'Oppose' }: CombatV
   const [pendingAdditional, setPendingAdditional] = useState<{ targetThreat: number; explosive: boolean } | null>(null);
   const [addClaimed, setAddClaimed] = useState<string[]>([]);
   const [choosingNext, setChoosingNext] = useState(false);
+  // A Combat State's full wording is reference, not instruction: collapsed so
+  // the foes and the action buttons stay on the first screen of a phone.
+  const [stateOpen, setStateOpen] = useState(false);
+  // The foes' beat: how many actions are queued, and the pacing timer holding
+  // them, so the screen always has something on it and a way to hurry it along.
+  const [pendingFoeActions, setPendingFoeActions] = useState(1);
+  const enemyTurnTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** Foe forced to act next by the "choose which Foe acts next" Additional Success. */
   const forcedNextActor = useRef<string | null>(null);
 
@@ -320,6 +327,24 @@ export default function CombatView({ onExit, initialAction = 'Oppose' }: CombatV
     }
   };
 
+  /** Resolve the foes' beat now: every pending foe acts, then we win or it is
+   *  your turn again. Called by the pacing timer, or straight away by "Let them
+   *  have it" if you would rather not wait. */
+  const runEnemyTurn = (foeActions: number) => {
+    if (enemyTurnTimer.current !== null) {
+      clearTimeout(enemyTurnTimer.current);
+      enemyTurnTimer.current = null;
+    }
+    for (let i = 0; i < foeActions && useGameState.getState().activeFoes.length > 0; i++) {
+      runFoeTurn();
+    }
+    if (useGameState.getState().activeFoes.length === 0) {
+      showVictory();
+    } else {
+      setPhase('choose');
+    }
+  };
+
   /** After the player's move resolves: radiation tick, then either win or a
    *  short "enemy turn" beat before one foe acts. */
   const concludePlayerTurn = (foeActions = 1) => {
@@ -332,16 +357,8 @@ export default function CombatView({ onExit, initialAction = 'Oppose' }: CombatV
       return;
     }
     setPhase('enemyTurn');
-    setTimeout(() => {
-      for (let i = 0; i < foeActions && useGameState.getState().activeFoes.length > 0; i++) {
-        runFoeTurn();
-      }
-      if (useGameState.getState().activeFoes.length === 0) {
-        showVictory();
-      } else {
-        setPhase('choose');
-      }
-    }, 950);
+    setPendingFoeActions(foeActions);
+    enemyTurnTimer.current = setTimeout(() => runEnemyTurn(foeActions), 950);
   };
 
   // ================= END OF FIGHT =================
@@ -357,6 +374,9 @@ export default function CombatView({ onExit, initialAction = 'Oppose' }: CombatV
       addCombatLog(loot.log);
     });
     defeatedFoes.current = [];
+    // Clear any prompt still on screen before the summary covers it (see above).
+    setPendingDamage(null);
+    setPendingComplication(null);
     setEndState({ kind, toStage });
   };
 
@@ -761,9 +781,18 @@ export default function CombatView({ onExit, initialAction = 'Oppose' }: CombatV
 
       {/* ---------- COMBAT STATE ---------- */}
       {combatState && (
-        <div className="border border-amber-400/60 text-amber-400 p-2 text-xs normal-case flex gap-1">
-          <span className="font-bold uppercase shrink-0">State —</span>
-          <span>{combatState}</span>
+        <div className="border border-amber-400/60 text-amber-400 text-xs normal-case">
+          <button
+            onClick={() => setStateOpen(!stateOpen)}
+            aria-expanded={stateOpen}
+            className="w-full flex items-start gap-1 p-2 text-left hover:bg-amber-400/10"
+          >
+            <span className="font-bold uppercase shrink-0">State —</span>
+            <span className="flex-1 min-w-0">
+              {stateOpen ? combatState : (stateName || combatState)}
+            </span>
+            <ChevronDown size={14} className={`shrink-0 mt-0.5 transition-transform ${stateOpen ? '' : '-rotate-90'}`} />
+          </button>
         </div>
       )}
 
@@ -803,6 +832,20 @@ export default function CombatView({ onExit, initialAction = 'Oppose' }: CombatV
           );
         })}
       </div>
+
+      {/* ---------- THE FOES' BEAT ---------- */}
+      {phase === 'enemyTurn' && !endState && (
+        <div className="border border-red-500/60 rounded-sm p-3 space-y-2 bg-[#1a0505]">
+          <div className="text-sm font-bold text-red-500 animate-pulse">The foes are taking their turn…</div>
+          <button
+            onClick={() => runEnemyTurn(pendingFoeActions)}
+            data-bot="enemy-turn-skip"
+            className="w-full border-2 border-red-500 text-red-500 rounded-sm p-3 font-bold hover:bg-red-500 hover:text-black"
+          >
+            Let them have it
+          </button>
+        </div>
+      )}
 
       {/* ---------- CHOOSE PANEL ---------- */}
       {phase === 'choose' && !endState && foes.length > 0 && (
@@ -1015,7 +1058,12 @@ export default function CombatView({ onExit, initialAction = 'Oppose' }: CombatV
                 </button>
               </>
             ) : (
-              <div className="text-sm opacity-50 animate-pulse">Rolling…</div>
+              <>
+                <div className="text-sm opacity-50 animate-pulse">Rolling…</div>
+                <button onClick={() => setShowVerdict(true)} className="w-full border-2 border-[#14FF00] rounded-sm p-3 font-bold hover:bg-[#14FF00] hover:text-black">
+                  Skip the dice
+                </button>
+              </>
             )}
           </div>
         </div>

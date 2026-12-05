@@ -9,6 +9,9 @@
    the Director on every beat as well as the screens behind it. */
 const F = require("./flows");
 const ref = require("./referee");
+const ux = require("./ux");
+const rules = require("./rules");
+const mutants = require("./mutants");
 
 const MODES = ["solo"];
 
@@ -56,11 +59,16 @@ module.exports = {
       const v = await F.vitals(ctx);
       if (!v) { await ctx.find("stall", "No vitals after character creation — the game never started", "", p); return; }
       ctx.log(p, `Level ${v.level}, HP ${v.hp}/${v.hpmax}, ${v.supplies} Supplies, Round ${v.round}`);
-      // Stage 2 gives every Attribute 4 and 12 more to spend; HP is 5 + END (pg.61-68).
-      if (Number(v.hpmax) < 6) await ctx.find("rules", `A new Dweller has only ${v.hpmax} max HP; HP is 5 + Endurance, so at least 9`, "", p);
-      if (Number(v.supplies) !== 2) await ctx.find("rules", `A new Dweller starts with ${v.supplies} Supplies; the book grants exactly 2 (pg.69)`, "", p);
-      if (Number(v.level) !== 1) await ctx.find("rules", `A new Dweller starts at Level ${v.level}; the book starts at 1`, "", p);
-      if (Number(v.ap) !== 0) await ctx.find("rules", `A new Dweller starts with ${v.ap} AP; AP is earned in play and starts at 0`, "", p);
+      // What the book promises a Dweller walks out of the Vault with (pg.61-69).
+      // Reported through verify so the coverage matrix counts them as exercised.
+      await ctx.verify(p, "create.hp", Number(v.hpmax) < 9
+        ? [{ message: `A new Dweller has only ${v.hpmax} max HP; HP is 5 + Endurance, and Endurance is at least 4, so at least 9` }] : []);
+      await ctx.verify(p, "create.supplies", Number(v.supplies) !== 2
+        ? [{ message: `A new Dweller starts with ${v.supplies} Supplies; the book grants exactly 2` }] : []);
+      await ctx.verify(p, "create.level", Number(v.level) !== 1
+        ? [{ message: `A new Dweller starts at Level ${v.level}; the book starts at 1` }] : []);
+      await ctx.verify(p, "create.ap-start", Number(v.ap) !== 0
+        ? [{ message: `A new Dweller starts with ${v.ap} AP; AP is earned in play and starts at 0` }] : []);
     });
   },
 
@@ -91,17 +99,28 @@ module.exports = {
     }];
   },
 
+  // The rulebook, rule by rule, and the planted bugs that prove the checks bite.
+  rules,
+  mutants,
+
   // Checked after every action the bots take.
   async invariants(ctx) {
     const out = [];
     const v = await F.vitals(ctx);
-    out.push(...ref.vitals(v));
+    const found = ref.vitals(v);
+    // Count every vitals rule as exercised: they are re-derived on every action.
+    for (const id of ref.VITALS_RULES) {
+      await ctx.verify(null, id, found.filter((f) => f.rule === id));
+    }
     const wide = await ctx.page
       .evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
       .catch(() => 0);
     if (wide > 2) out.push({ message: `The page scrolls sideways (${wide}px)` });
     return out;
   },
+
+  // Is the app easy to use? (npx play-bots ux — see ux.js.)
+  ux,
 
   // The AI player's driver.
   drive: {

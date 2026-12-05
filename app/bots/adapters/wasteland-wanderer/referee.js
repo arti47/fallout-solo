@@ -34,6 +34,11 @@ function resolve(rolls, tn, crit, difficulty, tryLuck) {
   return { successes, complications, passed: successes >= difficulty };
 }
 
+/** Every rule id this file can report against, so flows can tell ctx.verify()
+ *  which rules a reading exercised even when it finds nothing wrong. */
+const ROLL_RULES = ["test.tn", "test.successes", "test.critical", "test.complication", "test.pass", "test.luck"];
+const VITALS_RULES = ["health.hp-bounds", "health.rads", "health.ap-cap", "health.lp-bounds", "econ.non-negative", "econ.level"];
+
 /** Checks one test the app has just shown. `r` is the data-bot-* reading of "roll-result". */
 function roll(r) {
   if (!r) return [];
@@ -54,17 +59,17 @@ function roll(r) {
 
   const out = [];
   if (got.successes !== null && got.successes !== want.successes) {
-    out.push({ type: "rules", message: `${where}: the app counted ${got.successes} Successes, the rules give ${want.successes}` });
+    out.push({ rule: "test.successes", type: "rules", message: `${where}: the app counted ${got.successes} Successes, the rules give ${want.successes}` });
   }
   if (got.complications !== null && got.complications !== want.complications) {
-    out.push({ type: "rules", message: `${where}: the app counted ${got.complications} Complication(s), the rules give ${want.complications}` });
+    out.push({ rule: "test.complication", type: "rules", message: `${where}: the app counted ${got.complications} Complication(s), the rules give ${want.complications}` });
   }
   if (got.passed !== want.passed) {
-    out.push({ type: "rules", message: `${where}: the app says ${got.passed ? "PASSED" : "FAILED"}, the rules say ${want.passed ? "PASSED" : "FAILED"}` });
+    out.push({ rule: "test.pass", type: "rules", message: `${where}: the app says ${got.passed ? "PASSED" : "FAILED"}, the rules say ${want.passed ? "PASSED" : "FAILED"}` });
   }
   // A Natural 20 must complicate even when the test passes (pg.86).
   if (rolls.includes(20) && !bool(r.tryluck) && (got.complications ?? 0) < 1) {
-    out.push({ type: "rules", message: `${where}: a Natural 20 was rolled but no Complication was registered` });
+    out.push({ rule: "test.complication", type: "rules", message: `${where}: a Natural 20 was rolled but no Complication was registered` });
   }
   return out;
 }
@@ -75,20 +80,20 @@ function vitals(v) {
   const hp = num(v.hp), hpmax = num(v.hpmax), maxhp = num(v.maxhp), rads = num(v.rads);
   const ap = num(v.ap), apmax = num(v.apmax), lp = num(v.lp), lpmax = num(v.lpmax);
   const out = [];
-  if (hp !== null && hp < 0) out.push({ message: `HP is negative (${hp})` });
-  if (hp !== null && hpmax !== null && hp > hpmax) out.push({ message: `HP ${hp} is above the maximum ${hpmax}` });
+  if (hp !== null && hp < 0) out.push({ rule: "health.hp-bounds", message: `HP is negative (${hp})` });
+  if (hp !== null && hpmax !== null && hp > hpmax) out.push({ rule: "health.hp-bounds", message: `HP ${hp} is above the maximum ${hpmax}` });
   // Radiation Damage reduces maximum HP (pg.96).
   if (maxhp !== null && rads !== null && hpmax !== null && hpmax !== Math.max(1, maxhp - rads)) {
-    out.push({ message: `Max HP shows ${hpmax}, but ${maxhp} max minus ${rads} Rads is ${Math.max(1, maxhp - rads)}` });
+    out.push({ rule: "health.rads", message: `Max HP shows ${hpmax}, but ${maxhp} max minus ${rads} Rads is ${Math.max(1, maxhp - rads)}` });
   }
-  if (ap !== null && apmax !== null && ap > apmax) out.push({ message: `AP ${ap} is above Agility ${apmax}` });
-  if (ap !== null && ap < 0) out.push({ message: `AP is negative (${ap})` });
-  if (lp !== null && lpmax !== null && lp > lpmax) out.push({ message: `Luck Points ${lp} are above the maximum ${lpmax}` });
-  if (lp !== null && lp < 0) out.push({ message: `Luck Points are negative (${lp})` });
-  if (num(v.supplies) !== null && num(v.supplies) < 0) out.push({ message: `Supplies are negative (${v.supplies})` });
-  if (num(v.caps) !== null && num(v.caps) < 0) out.push({ message: `Caps are negative (${v.caps})` });
-  if (num(v.level) !== null && num(v.level) < 1) out.push({ message: `Level is below 1 (${v.level})` });
-  if (num(v.xp) !== null && num(v.xp) < 0) out.push({ message: `XP is negative (${v.xp})` });
+  if (ap !== null && apmax !== null && ap > apmax) out.push({ rule: "health.ap-cap", message: `AP ${ap} is above Agility ${apmax}` });
+  if (ap !== null && ap < 0) out.push({ rule: "health.ap-cap", message: `AP is negative (${ap})` });
+  if (lp !== null && lpmax !== null && lp > lpmax) out.push({ rule: "health.lp-bounds", message: `Luck Points ${lp} are above the maximum ${lpmax}` });
+  if (lp !== null && lp < 0) out.push({ rule: "health.lp-bounds", message: `Luck Points are negative (${lp})` });
+  if (num(v.supplies) !== null && num(v.supplies) < 0) out.push({ rule: "econ.non-negative", message: `Supplies are negative (${v.supplies})` });
+  if (num(v.caps) !== null && num(v.caps) < 0) out.push({ rule: "econ.non-negative", message: `Caps are negative (${v.caps})` });
+  if (num(v.level) !== null && num(v.level) < 1) out.push({ rule: "econ.level", message: `Level is below 1 (${v.level})` });
+  if (num(v.xp) !== null && num(v.xp) < 0) out.push({ rule: "econ.level", message: `XP is negative (${v.xp})` });
   return out;
 }
 
@@ -101,9 +106,9 @@ function travel(before, after) {
   // Hunter and other effects can add Supplies on the way, and an irradiated
   // square can cost HP, so only the "no Supplies at all" case is pinned down.
   if (s0 === 0 && h0 !== null && h1 !== null && h1 > h0) {
-    return [{ type: "rules", message: `Travelled with no Supplies and HP went up (${h0} → ${h1}); the rules cost 2 HP` }];
+    return [{ rule: "round.travel-cost", type: "rules", message: `Travelled with no Supplies and HP went up (${h0} → ${h1}); the rules cost 2 HP` }];
   }
   return [];
 }
 
-module.exports = { num, resolve, roll, vitals, travel };
+module.exports = { num, resolve, roll, vitals, travel, ROLL_RULES, VITALS_RULES };

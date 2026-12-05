@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useGameState } from '../store/gameState';
 import type { Special } from '../store/gameState';
-import DiceRoller from './dice/DiceRoller';
+import DiceRoller from './dice/LazyDiceRoller';
 import { Dices } from 'lucide-react';
 import { sfx } from '../utils/sound';
 
@@ -81,6 +81,8 @@ export default function SkillTestModal() {
     <>
       <button 
         onClick={() => setIsOpen(true)}
+        aria-label="Make a Skill Test"
+        data-ux="chrome"
         className="fixed bottom-20 right-4 w-14 h-14 bg-black border-2 border-[#14FF00] rounded-full flex items-center justify-center text-[#14FF00] hover:bg-[#14FF00] hover:text-black transition-colors z-40 shadow-[0_0_15px_#14FF00]"
       >
         <Dices size={28} />

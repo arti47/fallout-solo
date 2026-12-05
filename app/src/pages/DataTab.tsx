@@ -212,7 +212,7 @@ export default function DataTab() {
             <span>QUESTS</span>
             <button
               onClick={genSideQuest}
-              className="text-xs border border-[#14FF00] px-2 py-1 hover:bg-[#14FF00] hover:text-black flex items-center gap-1"
+              className="text-xs border border-[#14FF00] px-3 py-2 min-h-11 hover:bg-[#14FF00] hover:text-black flex items-center gap-1"
             >
               <MapPin size={14} /> NEW SIDE QUEST
             </button>
@@ -279,7 +279,7 @@ export default function DataTab() {
             <span>KNOWN NPCs ({npcs.length})</span>
             <button
               onClick={genNpc}
-              className="text-xs border border-[#14FF00] px-2 py-1 hover:bg-[#14FF00] hover:text-black flex items-center gap-1"
+              className="text-xs border border-[#14FF00] px-3 py-2 min-h-11 hover:bg-[#14FF00] hover:text-black flex items-center gap-1"
             >
               <UserPlus size={14} /> NEW NPC
             </button>

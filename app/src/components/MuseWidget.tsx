@@ -52,6 +52,7 @@ export default function MuseWidget() {
         onClick={roll}
         disabled={phase === 'rolling'}
         aria-label="Consult the Wanderer's Muse"
+        data-ux="chrome"
         className="fixed bottom-[9.25rem] left-4 z-40 w-14 h-14 bg-black border-2 border-amber-400 rounded-full flex items-center justify-center text-amber-400 hover:bg-amber-400 hover:text-black transition-colors shadow-[0_0_15px_#fbbf24] disabled:opacity-60"
       >
         <Sparkles size={26} />

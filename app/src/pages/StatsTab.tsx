@@ -25,6 +25,9 @@ export default function StatsTab() {
 
   return (
     <div className="flex flex-col gap-6 uppercase">
+      <h2 className="text-2xl border-b border-[#14FF00] pb-2 font-bold tracking-widest text-center">
+        Vault Dweller
+      </h2>
       {/* Header Info */}      <ScreenHint id="stats" />
 
 
@@ -37,7 +40,7 @@ export default function StatsTab() {
         <div className="text-right">
           <button
             onClick={handleMakeCamp}
-            className="border border-[#14FF00] px-3 py-1 hover:bg-[#14FF00] hover:text-black transition-colors font-bold text-xs"
+            className="border border-[#14FF00] px-3 py-3 min-h-11 hover:bg-[#14FF00] hover:text-black transition-colors font-bold text-xs"
           >
             MAKE CAMP (1 Supply)
           </button>
@@ -67,21 +70,21 @@ export default function StatsTab() {
       {showLevelUp && <LevelUpModal onClose={() => setShowLevelUp(false)} />}
 
       {/* Vital Stats */}
-      <div className="grid grid-cols-4 gap-2 text-center">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
         <div className="border border-[#14FF00] p-2">
           <div className="text-xs opacity-80">HP</div>
           <div className="text-xl flex justify-center items-center gap-1">
-            <button onClick={() => updateHp(-1)} className="hover:bg-[#14FF00] hover:text-black px-1">-</button>
+            <button onClick={() => updateHp(-1)} aria-label="Lose 1 HP" className="min-w-11 min-h-11 flex items-center justify-center rounded-sm hover:bg-[#14FF00] hover:text-black">-</button>
             <span className={`font-bold ${hp <= 3 ? 'text-red-500 animate-pulse' : 'text-white'}`}>{hp}/{Math.max(1, maxHp - rads)}</span>
-            <button onClick={() => updateHp(1)} className="hover:bg-[#14FF00] hover:text-black px-1">+</button>
+            <button onClick={() => updateHp(1)} aria-label="Recover 1 HP" className="min-w-11 min-h-11 flex items-center justify-center rounded-sm hover:bg-[#14FF00] hover:text-black">+</button>
           </div>
         </div>
         <div className="border border-[#14FF00] p-2">
           <div className="text-xs opacity-80">AP</div>
           <div className="text-xl flex justify-center items-center gap-1">
-            <button onClick={() => updateAp(-1)} className="hover:bg-[#14FF00] hover:text-black px-1">-</button>
+            <button onClick={() => updateAp(-1)} aria-label="Spend 1 AP" className="min-w-11 min-h-11 flex items-center justify-center rounded-sm hover:bg-[#14FF00] hover:text-black">-</button>
             <span className="text-white font-bold">{ap}/{maxAp}</span>
-            <button onClick={() => updateAp(1)} className="hover:bg-[#14FF00] hover:text-black px-1">+</button>
+            <button onClick={() => updateAp(1)} aria-label="Gain 1 AP" className="min-w-11 min-h-11 flex items-center justify-center rounded-sm hover:bg-[#14FF00] hover:text-black">+</button>
           </div>
         </div>
         <div className="border border-amber-400 p-2 text-amber-400">
@@ -93,9 +96,9 @@ export default function StatsTab() {
         <div className="border border-[#14FF00] p-2">
           <div className="text-xs opacity-80">LUCK</div>
           <div className="text-xl flex justify-center items-center gap-1">
-            <button onClick={() => updateLuck(-1)} className="hover:bg-[#14FF00] hover:text-black px-1">-</button>
+            <button onClick={() => updateLuck(-1)} aria-label="Spend 1 Luck Point" className="min-w-11 min-h-11 flex items-center justify-center rounded-sm hover:bg-[#14FF00] hover:text-black">-</button>
             <span className="text-white font-bold">{luck}/{maxLuck}</span>
-            <button onClick={() => updateLuck(1)} className="hover:bg-[#14FF00] hover:text-black px-1">+</button>
+            <button onClick={() => updateLuck(1)} aria-label="Regain 1 Luck Point" className="min-w-11 min-h-11 flex items-center justify-center rounded-sm hover:bg-[#14FF00] hover:text-black">+</button>
           </div>
         </div>
       </div>

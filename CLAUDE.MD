@@ -329,6 +329,197 @@ Settled at 11 consecutive clean campaigns (85 actions each) plus the quick gate.
 
 ---
 
+## UX Bots — Is The App Easy To Use? — ✅ DONE
+
+Upgraded play-bots to **v1.3.1** and turned on its UX bots. The scripted bots check the *rules*; the
+UX bots check whether **a person** gets through. Twenty-one personas (a total newbie, an impatient
+tapper, a child, a rules veteran, 200% text, a screen-reader user, colour-blind, a dim room,
+one-handed, a small phone, a tablet, a bad network…) play the adapter's tasks through the real
+screen, tapping controls **by their visible label**, and every tap is checked for dead ends, a
+result with only ✕, missing feedback, unnamed controls, jargon, reading level, tap-target size,
+thumb reach, contrast, cut-off labels, dead taps, rage taps, wandering and accessibility (axe).
+
+**Upgrading**
+- `npx --yes github:arti47/play-bots#v1.3.1 init --update && npm install`. Note: a plain
+  `npm install` keeps the lockfile's old resolved commit, so the pin moved to v1.3.1 while the CLI
+  still ran 1.0.0 — `rm -rf node_modules/play-bots && npm install 'github:arti47/play-bots#v1.3.1'`
+  fixes it. Always check `npx play-bots version` after an update.
+- The update adds the `bots:ux` / `bots:ux:all` scripts, `.claude/agents/ux-stranger.md` and a
+  refreshed `.claude/skills/play-bots/SKILL.md`. It never touches the adapter.
+- The generated scripts do **not** build first, but this adapter serves `dist-bots`, so both were
+  changed to `npm run build:bots && play-bots ux …`.
+- There is no `node_modules/play-bots/CLAUDE.md` in v1.3.1 (no §0b). The reference is
+  `node_modules/play-bots/README.md`, "UX bots", plus `lib/ux.js` and `core/ux/*`.
+
+**The `ux` block** (`bots/adapters/wasteland-wanderer/ux.js`)
+- `firstLaunch: true` — every task starts on a fresh device with empty storage, so the app opens on
+  Vault-Tec Registration exactly as it does for someone who just installed it.
+- **7 tasks**, each with a newcomer's budget (personas scale them): `start-playing`, `first-step`,
+  `first-action`, `finish-round`, `check-yourself`, `look-up-rule`, `end-story`.
+- The tasks play through the **Director**, the way a person is meant to: its label changes with the
+  game state, so it is tapped by its tag with a human name for the report; everything else goes by
+  visible label.
+- **24 jargon words** with plain wording (HP, AP, LP, TN, Rads, 2d20, Difficulty, Complication,
+  Threat, Perk, Tag, Oppose, Endure, Blocker, Dweller, Caps, Supplies, Oracle, Muse…).
+- Selectors: `explained` (the collapsible "What to do here" panel), `result`, `nav`, `help` (that
+  panel's toggle plus the Codex tab), `dialog` (`.fixed.inset-0` — every modal in the app),
+  `screen` (`main`). A `route` function names each screen, splitting the Round tab into its four
+  stages plus Combat, because those are four different screens to a player.
+- `level` maps the persona's experience onto the app's own hand-holding (`hintsEnabled` /
+  `tutorialEnabled` in the persisted store), `undo` tries to take back travelling to the wrong
+  square, `update` checks the service worker offers a new build rather than swapping it underneath,
+  and `quiz` asks the AI stranger what the app taught it.
+
+**Running them**
+```
+npm run bots:ux         # quick personas: newbie, impatient, rules veteran, large text
+npm run bots:ux:all     # all 21 personas
+npx play-bots ux replay <run-id> --video --shrink
+```
+Report: `app/bots/reports/ux/index.html` (gitignored). Exit 1 on any fail finding.
+
+**First run: ease 69/100, 141 fails. After the fixes below: ease 95/100 across all 21 personas
+(147 runs), 1 fail → 0.**
+
+**What the UX bots found, and what was done** — every one of these was a real defect, fixed:
+- **Two of the three floating buttons had no accessible name** (`SkillTestModal`, `OracleWidget`;
+  only `MuseWidget` had one). Icon-only, so a screen reader said "button, button" — an `unlabelled`
+  fail *plus* an axe `button-name` serious fail on all seven screens at once, which alone was about
+  95 of the 141 fails. Also nameless: the Level Up ✕ and Stage 1's reroll-NPC dice.
+- **The Victory card covered a live `ENDURE!` button.** `finishCombat` set `endState` without
+  clearing `pendingDamage` / `pendingComplication`. All three overlays are `z-50` siblings, so when
+  a fight ended while an Endure prompt was pending the summary painted on top of a still-mounted,
+  still-focusable ENDURE!. A finger pressing it hit the summary; a screen reader still read it out.
+  Reported as `blocked: Wanted to tap "ENDURE!", but "VICTORY … Continue" is on top of it`.
+  *The scripted bots cannot see this class of bug: `Screen.tap` calls `e.click()` in the page, which
+  ignores overlays, while the UX bots tap real coordinates.* **When a scripted bot and a UX bot
+  disagree about whether a control is pressable, the UX bot is right.**
+- **The 550 ms dice-reveal frame had no controls at all** (`showVerdict` is behind a timeout), so the
+  screen was briefly a dead end with nothing to press or read. Now offers **Skip the dice** — a real
+  way on, which is also what the impatient persona was jabbing at. (A *disabled* button does not
+  count: the checker excludes disabled controls, correctly — it is not a way forward for anyone.)
+- **Creation scrolled sideways at 200% text** (`scrollWidth` 513 vs 390; fine at 100%): two
+  fixed-width button rows. Now `flex-wrap`. It also had **no `<main>` landmark and no `<h1>`**,
+  because it renders outside `Layout`.
+- **The first dialog had no dialog semantics** — `GlobalModal` now has `role="dialog"`, `aria-modal`
+  and `aria-labelledby`, so its text is no longer stranded outside every landmark. `showAlert` also
+  takes an optional `okLabel` for a dialog that wants to name its own way on. The quick-start alert
+  deliberately does **not** use it: it keeps "OK", by the owner's decision, because it is an
+  acknowledgement rather than a step. The resulting `dead-end` finding is accepted with that reason.
+- **Tap targets under a fingertip**: the Stats HP/AP/Luck steppers (22×32 — two 44px buttons plus the
+  reading do not fit in a quarter of a phone, so the vitals now go two-up on a phone and four-up from
+  `sm`), EQUIP/USE (63×26), NEW SIDE QUEST / NEW NPC (162×30), the Perk filter chips, the
+  danger-verdict toggle (72×25 — the control that decides whether you walk into a fight) and the
+  side-quest Complete (90×26).
+- **Stats skipped a heading level** (h1 → h3; it was the only tab with no `h2`), and the
+  **Epilogue's "Part n of 4" labels were below the contrast floor** at `opacity-50`.
+- **The app would not load at all on a slow connection.** One 2.46 MB JS chunk — every `build:bots`
+  had been warning about it. The `bad-network` persona (60 kB/s, 400 ms latency) crashed the
+  21-persona run outright with a 30 s navigation timeout, 136 runs in, before any report was written.
+  The 3D dice (`three` + `fiber` + `cannon` + `drei`) are only on screen while a roll animates, so
+  they are now behind `React.lazy` in `LazyDiceRoller`: **initial payload 2.46 MB → 974 kB**
+  (gzip 702 → 314 kB), with the dice chunk fetched on the first roll and then cached by the service
+  worker. That persona now plays all seven tasks at ease 94.
+
+**Judgement calls recorded in `ux.accept`, not silenced** — each with its reason in the adapter:
+`no-primary` / `choice-overload` on the menu screens (Creation, Codex, Data, Action, Combat, Level
+Up — picking from a list *is* the game there, and where one move is best the Director already names
+it in a button twice the size); `out-of-thumb` on Round (the Director sits below the Round header so
+you can always see which Round and square you are on); `lost-place` after a reload (the dialog
+closes, the store persists, the Director re-reads the state); `no-undo` (nothing in this game can be
+undone by design, and a confirmation step would undo the one-tap flow the Director exists for); and
+`no-update-prompt`, which is **not an app fault** — a service worker's own update fetch bypasses
+Playwright page routes, so the bumped `sw.js` is never served and nothing installs. Verified by
+counting requests: the server saw the update fetch while the route did not.
+
+**The Action stage's modifier lists are collapsed too**, for the same reason as the Combat State
+card: with a long list, "Roll 2d20" sat about 1340px down. Perks, auto-detected modifiers and the
+toggles now fold behind one line that says how many could apply and reminds you the Difficulty
+already counts them. That brings the roll button to about y=1000 — within one short scroll of an
+844px screen rather than a long hunt, which is as far as it goes without taking the Director button
+or the solutions out of the panel.
+
+**107 `jargon` warnings are left standing on purpose.** HP, AP, TN, Threat, Rads and Perk are the
+game's vocabulary, and the Codex and the per-screen panel explain them. Accepting it would throw
+away the one signal that would show the app getting *more* jargon-heavy. Note that the panel is
+collapsed by default, so only its one-line summary counts as explanation on screen.
+
+**What the other 17 personas added** (the quick four cannot see these)
+- **Nothing to tap in combat**, hit by 7 personas (child, cautious, screen-reader, one-handed,
+  tablet, low-light, bad-network). The cause was **the Combat State card**: some states carry a
+  paragraph of rulebook prose (Radiation runs six lines), and on a 390px phone that pushed the foe
+  list and every action button below the fold. The checker counts only controls actually on screen,
+  so what a player saw was the Director saying "tap a foe to attack it", a block of radiation text,
+  and nothing to press but the tab bar. Scrolling would have found the buttons; nothing said so.
+  The state's wording is reference, not instruction, so it is **collapsed to its name** with the
+  full text one tap away — the same treatment the per-screen hint gets.
+  *Worth recording how this went wrong:* the first fix (commit `80b2f7c`) blamed the foes' turn,
+  inferred from a disabled foe and the `phase === 'choose'` gate in the source. It changed nothing —
+  same finding, same screenshot, 6 personas. **Read which controls are on screen before theorising
+  about why there are none.** The enemy-turn panel that fix added is kept because that beat really
+  did show nothing and say nothing, but it was not this bug.
+- **The foes' beat said nothing.** `concludePlayerTurn` resolved the foes in a bare `setTimeout`,
+  so for ~1 s the screen gave no sign it was busy. The pacing timer is now held in a ref and the
+  beat says whose turn it is, with **"Let them have it"** to resolve it at once. A person never has
+  to press it — it still resolves on its own — so the bots wait rather than spend a tap.
+- **Not an app fault:** the `parent-child` persona reloads mid-task and three runs landed on a blank
+  "not found". That is play-bots' own static server, which answers any unknown path with a literal
+  404; the app ships the GitHub Pages SPA fallback (`public/404.html`) and it is in the build the
+  bots run. Accepted as `{ kind: "dead-end", screen: "^Round$" }` — narrow on purpose, so a real
+  dead end on `Round · Travel` or `Round · Combat` still fails the run.
+
+**Two bot-side changes worth knowing about**
+- Relabelling the alert to "Start playing" broke the adapter's own `firstRun()`, which tapped "OK":
+  every task stalled on its first tap. Obvious instantly (28 runs went `✗`) and fixed in the adapter —
+  a reminder that the tasks tap by visible label, so renaming a control is an adapter change too.
+- Naming the FABs made them count as page actions competing with the Director for "which action is
+  this screen asking for". They are identical on every screen and never the next move, so they now
+  carry `data-ux="chrome"` and the adapter's `nav` selector includes it — the same treatment the
+  bottom tab bar already got.
+- Task budgets are sized for a route that **contains a fight** (travel + encounter + ~15-20 taps of
+  combat + two or three Actions with rolls + the journal), not the quiet path they were first
+  written for. A slow screen still trips them; ordinary play does not.
+- `finish-round` no longer asserts "Round 2 appeared". A Round has no fixed length: one run played a
+  fight, a Level Up, three Actions and a second fight in 30 taps and was still in Round 1 because
+  foes kept arriving. It now asserts the Director's actual promise — press it and there is always a
+  next move — which is the thing worth testing.
+
+**Adapter mistakes fixed during the port** (bot, not app)
+- Driving combat through `page.evaluate` clicks bypassed the UX instrumentation entirely — nothing
+  was measured and the helper could not act, so it absorbed 157 Endure prompts in a row. Combat is
+  now played through `u.tap` like everything else.
+- A hand-written overlay priority list was wrong. The spotlight panels are `z-50` siblings, so the
+  bot now takes the **last one in document order** — the one actually painted on top. That change is
+  what surfaced the bug above.
+- The impatient persona double-taps, which re-collapses the "End your story" disclosure; the task
+  reopens it rather than stalling.
+
+**Rules coverage and mutants** (the two checks v1.3.1 added, now satisfied — `doctor` is all green)
+- `rules.js` is the **rules inventory**: 41 rules written from the rulebook, not from the referee —
+  18 `checked`, 7 `manual` (the book leaves them to the player, or they are flavour) and 16 `gap`,
+  each gap saying what is missing. Every referee check reports through `ctx.verify(bot, ruleId, …)`,
+  so a run now says **"18 of 41 rules checked (44%)"** instead of just "clean", and names any
+  checked rule that never fired — a rule nothing exercised is not evidence.
+- `mutants.js` plants four bugs in the bundle *as it is served* (the files on disk are untouched)
+  and `npx play-bots mutate` proves the referee catches each: successes not counted, a Critical
+  worth one instead of two, an off-by-one on the pass comparison, and a max-HP reading that ignores
+  Rads. **4/4 caught, each on its own rule.**
+- The mutants patch minified output, so `find` strings are mangled locals (`a`, `r`, `o`). A build
+  that renames them makes a mutant **stale**, which `mutate` reports as a failure, not a pass —
+  re-read the bundle and re-pin the string rather than deleting the mutant.
+- Only rules a short run reliably reaches are planted. Breaking the Natural-20 Complication, the AP
+  cap or the no-Supplies travel cost would be "missed" for want of ever being tried, which reads as
+  a weak check when it is really an unexercised one. Those stay described in `rules.js` instead.
+- A quick run covers 17 of 41; a full campaign (127 actions, including a death) covers all 18
+  checked rules.
+
+```
+npx play-bots doctor     # setup, rules inventory, mutants, UX tasks
+npx play-bots mutate     # prove the referee catches planted bugs
+```
+
+---
+
 ## Chapter 3 (Character Creation) Rules Audit — ✅ DONE
 
 Full line-by-line audit of the creation flow against the Chapter 3 rulebook text. Verified correct: Population/Reputation ranges + sole-survivor skip, Linked-NPC 4-column rolls and all four NPC sub-tables, Vault Number 1-122, all 32 Known Vaults (numbers/truths/regions), the full 20-row G.O.A.T. table with ranks, the 17-entry Skill Item Table, 15+INT / INT-bonus skill pools with the 5-rank cap and exactly 2 Tags, HP = 5+END, Luck = ⌈LCK/2⌉, Level 1, AP = 0 capped by AGI, the 20-entry Goal table, all 10 Blocker types with correct ranges, outer-edge Blocker Location, and the Unknown-Location skip.

@@ -30,7 +30,7 @@ import EpilogueModal from '../components/EpilogueModal';
 import type { EpilogueKind } from '../components/EpilogueModal';
 import { sfx } from '../utils/sound';
 import { renderTokens } from '../utils/tokens';
-import { Footprints, Zap, Swords, Book, ChevronRight, Dices, MessageCircle, Brain, Wind, PlusCircle, AlertTriangle, ShieldCheck, Compass, Flag, HelpCircle, Sparkles } from 'lucide-react';
+import { Footprints, Zap, Swords, Book, ChevronRight, ChevronDown, Dices, MessageCircle, Brain, Wind, PlusCircle, AlertTriangle, ShieldCheck, Compass, Flag, HelpCircle, Sparkles } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 const IMPASSABLE = [3, 8, 21, 24];
@@ -302,6 +302,11 @@ function ActionResolver({ action, onDone, onFoes }: { action: GameAction; onDone
   // actually used, or the result panel shows a number the test never faced and
   // a re-roll is judged against the wrong one.
   const [rolledDifficulty, setRolledDifficulty] = useState<number | null>(null);
+  // The modifier lists are long enough to push the roll button off a phone
+  // screen, so they start folded away behind a one-line summary.
+  const [modsOpen, setModsOpen] = useState(false);
+  const modRows = (perkMods.labels.length > 0 ? 1 : 0)
+    + (repDelta !== 0 ? 1 : 0) + autoMods.length + action.modifiers.length;
   const difficulty = rolledDifficulty ?? liveDifficulty;
 
   const applyOutcome = (result: TestOutcome): string[] => {
@@ -846,7 +851,25 @@ function ActionResolver({ action, onDone, onFoes }: { action: GameAction; onDone
         })}
       </div>
 
-      {perkMods.labels.length > 0 && (
+      {/* Modifiers are reference, not instruction: the Difficulty below already
+          counts them, and the app pre-selects the best Solution. Collapsed, so
+          "Roll 2d20" stays on the first screen of a phone instead of a
+          thousand pixels down a list of rules text. */}
+      {modRows > 0 && (
+        <button
+          onClick={() => setModsOpen(!modsOpen)}
+          aria-expanded={modsOpen}
+          className="w-full flex items-center gap-2 border border-[#14FF00]/40 px-2 py-2 text-left text-xs hover:bg-[#14FF00]/10"
+        >
+          <span className="font-bold">MODIFIERS</span>
+          <span className="flex-1 opacity-70 normal-case">
+            {modsOpen ? 'Tap to hide' : `${modRows} that could apply — the Difficulty already counts them`}
+          </span>
+          <ChevronDown size={14} className={`shrink-0 transition-transform ${modsOpen ? '' : '-rotate-90'}`} />
+        </button>
+      )}
+
+      {modsOpen && perkMods.labels.length > 0 && (
         <div>
           <div className="text-xs font-bold mb-1">PERKS (tap to override):</div>
           <button
@@ -858,7 +881,7 @@ function ActionResolver({ action, onDone, onFoes }: { action: GameAction; onDone
         </div>
       )}
 
-      {(repDelta !== 0 || autoMods.length > 0) && (
+      {modsOpen && (repDelta !== 0 || autoMods.length > 0) && (
         <div>
           <div className="text-xs font-bold mb-1">AUTO-DETECTED (tap to override):</div>
           {repDelta !== 0 && (
@@ -885,7 +908,7 @@ function ActionResolver({ action, onDone, onFoes }: { action: GameAction; onDone
         </div>
       )}
 
-      {action.modifiers.length > 0 && (
+      {modsOpen && action.modifiers.length > 0 && (
         <div>
           <div className="text-xs font-bold mb-1">MODIFIERS (toggle those that apply):</div>
           {action.modifiers
@@ -1998,7 +2021,7 @@ export default function RoundTab() {
               </div>
               <button
                 onClick={() => { setDangerOverride(!danger); setEncounterScene({ danger: !danger }); }}
-                className={`shrink-0 border rounded-sm px-2 py-1 text-[10px] uppercase ${danger ? 'border-[#14FF00] text-[#14FF00] hover:bg-[#14FF00] hover:text-black' : 'border-red-500 text-red-500 hover:bg-red-500 hover:text-black'}`}
+                className={`shrink-0 border rounded-sm px-3 py-2 min-h-11 text-[10px] uppercase ${danger ? 'border-[#14FF00] text-[#14FF00] hover:bg-[#14FF00] hover:text-black' : 'border-red-500 text-red-500 hover:bg-red-500 hover:text-black'}`}
               >
                 {danger ? "It's safe" : 'Dangerous'}
               </button>
@@ -2196,7 +2219,7 @@ export default function RoundTab() {
                         </span>
                         <button
                           onClick={() => completeSideQuest(i)}
-                          className="border border-amber-400 text-amber-400 px-2 py-0.5 shrink-0 hover:bg-amber-400 hover:text-black uppercase"
+                          className="border border-amber-400 text-amber-400 px-3 py-2 min-h-11 shrink-0 hover:bg-amber-400 hover:text-black uppercase"
                         >
                           Complete
                         </button>
