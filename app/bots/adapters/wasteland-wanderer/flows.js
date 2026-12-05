@@ -42,9 +42,8 @@ async function survive(ctx, bot) {
   await wait(ctx, 600);
   const v = await vitals(ctx);
   // Surviving must leave you alive (pg.97/218).
-  if (v && Number(v.hp) <= 0) {
-    await ctx.find("rules", `Survived the Injury but HP is still ${v.hp}`, "", bot);
-  }
+  await ctx.verify(bot, "health.survive",
+    v && Number(v.hp) <= 0 ? [{ type: "rules", message: `Survived the Injury but HP is still ${v.hp}` }] : []);
   return true;
 }
 
@@ -57,6 +56,14 @@ async function settleScreen(ctx, bot, max = 4) {
   }
 }
 
+/** Referee one resolved test, counting every rule the re-derivation covers. */
+async function refereeRoll(ctx, bot, r) {
+  const found = ref.roll(r);
+  for (const id of ref.ROLL_RULES) {
+    await ctx.verify(bot, id, found.filter((f) => f.rule === id));
+  }
+}
+
 /** Roll a Skill Test that is open on screen, then referee the result. */
 async function resolveTest(ctx, bot) {
   if (!(await ctx.screen.has("roll-go"))) return false;
@@ -65,7 +72,7 @@ async function resolveTest(ctx, bot) {
   const r = await ctx.screen.read("roll-result");
   if (r) {
     ctx.log(bot, `rolled ${r.rolls} vs TN ${r.tn} (Difficulty ${r.difficulty}) → ${r.passed === "true" ? "passed" : "failed"}`);
-    for (const f of ref.roll(r)) await ctx.find(f.type, f.message, f.detail, bot);
+    await refereeRoll(ctx, bot, r);
   }
   await settleScreen(ctx, bot);
   return true;
@@ -104,7 +111,7 @@ async function fight(ctx, bot, maxTurns = 60) {
     }
     if (await ctx.screen.has("combat-continue")) {
       const r = await ctx.screen.read("roll-result");
-      if (r) for (const f of ref.roll(r)) await ctx.find(f.type, f.message, f.detail, bot);
+      if (r) await refereeRoll(ctx, bot, r);
       await ctx.screen.tap("combat-continue");
       await wait(ctx, 600);
       continue;
@@ -220,10 +227,10 @@ async function beat(ctx, bot) {
 
   if (kind === "travel") {
     const after = await vitals(ctx);
-    for (const f of ref.travel(before, after)) await ctx.find(f.type, f.message, f.detail, bot);
+    await ctx.verify(bot, "round.travel-cost", ref.travel(before, after));
   }
   if (kind === "fight") { await fight(ctx, bot); }
   return kind;
 }
 
-module.exports = { wait, vitals, beat, fight, resolveTest, settleScreen, survive };
+module.exports = { wait, vitals, beat, fight, resolveTest, settleScreen, survive, refereeRoll };

@@ -401,10 +401,11 @@ Report: `app/bots/reports/ux/index.html` (gitignored). Exit 1 on any fail findin
 - **Creation scrolled sideways at 200% text** (`scrollWidth` 513 vs 390; fine at 100%): two
   fixed-width button rows. Now `flex-wrap`. It also had **no `<main>` landmark and no `<h1>`**,
   because it renders outside `Layout`.
-- **The first dialog a new player sees was a dead end**: its only control was "OK", and the checker
-  treats `ok|done|close|cancel|back` as closes, never as ways on. `showAlert` now takes an optional
-  `okLabel` and the quick-start alert says **"Start playing"**. It also had no dialog semantics —
-  `GlobalModal` now has `role="dialog"`, `aria-modal` and `aria-labelledby`.
+- **The first dialog had no dialog semantics** — `GlobalModal` now has `role="dialog"`, `aria-modal`
+  and `aria-labelledby`, so its text is no longer stranded outside every landmark. `showAlert` also
+  takes an optional `okLabel` for a dialog that wants to name its own way on. The quick-start alert
+  deliberately does **not** use it: it keeps "OK", by the owner's decision, because it is an
+  acknowledgement rather than a step. The resulting `dead-end` finding is accepted with that reason.
 - **Tap targets under a fingertip**: the Stats HP/AP/Luck steppers (22×32 — two 44px buttons plus the
   reading do not fit in a quarter of a phone, so the vitals now go two-up on a phone and four-up from
   `sm`), EQUIP/USE (63×26), NEW SIDE QUEST / NEW NPC (162×30), the Perk filter chips, the
@@ -431,9 +432,12 @@ undone by design, and a confirmation step would undo the one-tap flow the Direct
 Playwright page routes, so the bumped `sw.js` is never served and nothing installs. Verified by
 counting requests: the server saw the update fetch while the route did not.
 
-**Known, not yet addressed:** on the Action stage with a long modifier list, "Roll 2d20" sits about
-1340px down — the thing you came to press is a long scroll away. It is not flagged, because the
-solution buttons above it are on screen, but it is the same shape as the Combat State problem.
+**The Action stage's modifier lists are collapsed too**, for the same reason as the Combat State
+card: with a long list, "Roll 2d20" sat about 1340px down. Perks, auto-detected modifiers and the
+toggles now fold behind one line that says how many could apply and reminds you the Difficulty
+already counts them. That brings the roll button to about y=1000 — within one short scroll of an
+844px screen rather than a long hunt, which is as far as it goes without taking the Director button
+or the solutions out of the panel.
 
 **107 `jargon` warnings are left standing on purpose.** HP, AP, TN, Threat, Rads and Perk are the
 game's vocabulary, and the Codex and the per-screen panel explain them. Accepting it would throw
@@ -490,9 +494,29 @@ collapsed by default, so only its one-line summary counts as explanation on scre
 - The impatient persona double-taps, which re-collapses the "End your story" disclosure; the task
   reopens it rather than stalling.
 
-Two `doctor` gaps are left over from the upgrade and are unrelated to the UX bots: v1.3.1 wants an
-`adapter.rules` inventory (so the report can say which rules were actually checked) and
-`adapter.mutants` (to prove the referee's checks bite). Neither exists yet.
+**Rules coverage and mutants** (the two checks v1.3.1 added, now satisfied — `doctor` is all green)
+- `rules.js` is the **rules inventory**: 41 rules written from the rulebook, not from the referee —
+  18 `checked`, 7 `manual` (the book leaves them to the player, or they are flavour) and 16 `gap`,
+  each gap saying what is missing. Every referee check reports through `ctx.verify(bot, ruleId, …)`,
+  so a run now says **"18 of 41 rules checked (44%)"** instead of just "clean", and names any
+  checked rule that never fired — a rule nothing exercised is not evidence.
+- `mutants.js` plants four bugs in the bundle *as it is served* (the files on disk are untouched)
+  and `npx play-bots mutate` proves the referee catches each: successes not counted, a Critical
+  worth one instead of two, an off-by-one on the pass comparison, and a max-HP reading that ignores
+  Rads. **4/4 caught, each on its own rule.**
+- The mutants patch minified output, so `find` strings are mangled locals (`a`, `r`, `o`). A build
+  that renames them makes a mutant **stale**, which `mutate` reports as a failure, not a pass —
+  re-read the bundle and re-pin the string rather than deleting the mutant.
+- Only rules a short run reliably reaches are planted. Breaking the Natural-20 Complication, the AP
+  cap or the no-Supplies travel cost would be "missed" for want of ever being tried, which reads as
+  a weak check when it is really an unexercised one. Those stay described in `rules.js` instead.
+- A quick run covers 17 of 41; a full campaign (127 actions, including a death) covers all 18
+  checked rules.
+
+```
+npx play-bots doctor     # setup, rules inventory, mutants, UX tasks
+npx play-bots mutate     # prove the referee catches planted bugs
+```
 
 ---
 

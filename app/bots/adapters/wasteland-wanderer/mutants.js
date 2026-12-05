@@ -1,0 +1,51 @@
+/* wasteland-wanderer mutants — planted bugs that prove the referee's checks actually bite
+   (npx play-bots mutate). Each one is injected into the bundle *as it is served*; the files on
+   disk are never touched. A mutant the bots do not catch is a weak check, not a passing app.
+
+   These patch the minified bundle, so `find` is minifier output (`a`, `r`, `o`, `t`, `n` are
+   mangled names). That is deliberate — the mutant has to break the code the browser really runs —
+   but it means a build that renames those locals makes a mutant **stale**, which `mutate` reports
+   as a failure rather than a pass. A stale mutant is a signal to re-read the bundle and re-pin the
+   string, not to delete the mutant.
+
+   Only rules a short quick run reliably exercises are planted here. Breaking the Natural-20
+   Complication, the AP cap or the no-Supplies travel cost would be caught only if a run happened to
+   roll a 20, overfill AP or run dry — a "missed" verdict would then mean "never tried", not "weak
+   check", which is worse than not planting it. Those rules say so in rules.js instead. */
+
+module.exports = [
+  {
+    id: "successes-not-counted",
+    rule: "test.successes",
+    file: "assets/index-*.js",
+    // Each die at or under the Target Number is one Success (pg.62).
+    find: "r<=t&&(a+=1)",
+    replace: "r<=t&&(a+=0)",
+  },
+  {
+    id: "crit-worth-one",
+    rule: "test.critical",
+    file: "assets/index-*.js",
+    // A Critical Success is worth TWO Successes (pg.76).
+    find: "r<=n?a+=2:",
+    replace: "r<=n?a+=1:",
+  },
+  {
+    id: "pass-off-by-one",
+    rule: "test.pass",
+    file: "assets/index-*.js",
+    // The test passes when Successes are at least the Difficulty (pg.62);
+    // this makes it need one more than the book asks for.
+    find: "passed:a>=r,excess:",
+    replace: "passed:a>r,excess:",
+  },
+  {
+    id: "rads-ignore-max-hp",
+    rule: "health.rads",
+    file: "assets/index-*.js",
+    // Radiation Damage reduces maximum Hit Points (pg.221). This reports a
+    // maximum that no longer matches max HP minus Rads.
+    find: '"data-bot-hpmax":Math.max(1,t-n)',
+    replace: '"data-bot-hpmax":Math.max(1,t-n)+1',
+  },
+];

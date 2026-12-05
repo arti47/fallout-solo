@@ -18,9 +18,7 @@
 // ---------------------------------------------------------------------------
 async function firstRun(u) {
   await u.tap("Play now — roll everything for me");
-  // The alert names its own way on ("Start playing") rather than just "OK", so
-  // the first dialog a newcomer sees says where the button leads.
-  await u.tap("Start playing", { why: "The app introduces your Dweller and their quest before play starts" });
+  await u.tap("OK", { why: "The app introduces your Dweller and their quest before play starts" });
 }
 
 /** The game's state, read from the header the way the bots' referee reads it. */
@@ -344,7 +342,7 @@ module.exports = {
     what: "Travel to the wrong square by mistake (it costs a Supply and ends the Travel stage)",
     async mistake(u) {
       await u.tap("Play now — roll everything for me");
-      await u.tap("Start playing");
+      await u.tap("OK");
       await u.wait(300);
       await u.eval(() => { const e = document.querySelector("[data-bot=next-step]"); if (e) e.click(); });
       await u.wait(600);
@@ -392,6 +390,12 @@ module.exports = {
     // costs a Supply and you carry on from there, which is what a person at a
     // table would do.
     { kind: "no-undo", screen: "wrong-square" },
+
+    // The quick-start alert introduces your Dweller and their quest, and its one
+    // button says "OK". The checker counts ok/done/close/cancel/back as closes,
+    // never as ways on, so a dialog with only an OK reads as a dead end. Kept as
+    // "OK" by the owner's decision: it is an acknowledgement, not a step.
+    { kind: "dead-end", screen: "SYSTEM ALERT" },
 
     // Not an app fault either: play-bots' static server answers any unknown path
     // with a literal 404, so reloading on a client-side route (/round) during a

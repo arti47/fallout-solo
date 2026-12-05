@@ -43,8 +43,7 @@ export default function CharacterCreation() {
     showAlert(
       `${made.name}, of Vault ${made.vault}.\n\n` +
       `Your quest: ${made.goal}\nIn your way: ${made.blocker}\n\n` +
-      `Everything is rolled. Just press the big green button each Round — it tells you exactly what to do.`,
-      'Start playing'
+      `Everything is rolled. Just press the big green button each Round — it tells you exactly what to do.`
     );
     navigate('/round');
   };
