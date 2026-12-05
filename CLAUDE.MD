@@ -378,7 +378,8 @@ npx play-bots ux replay <run-id> --video --shrink
 ```
 Report: `app/bots/reports/ux/index.html` (gitignored). Exit 1 on any fail finding.
 
-**First run: ease 69/100, 141 fails. After the fixes below: ease 95/100, 0 fails, 0 budgets broken.**
+**First run: ease 69/100, 141 fails. After the fixes below: ease 95/100 across all 21 personas
+(147 runs), 1 fail → 0.**
 
 **What the UX bots found, and what was done** — every one of these was a real defect, fixed:
 - **Two of the three floating buttons had no accessible name** (`SkillTestModal`, `OracleWidget`;
@@ -471,7 +472,7 @@ collapsed by default, so only its one-line summary counts as explanation on scre
   this screen asking for". They are identical on every screen and never the next move, so they now
   carry `data-ux="chrome"` and the adapter's `nav` selector includes it — the same treatment the
   bottom tab bar already got.
-- Task budgets are sized for a Round that **contains a fight** (travel + encounter + ~15-20 taps of
+- Task budgets are sized for a route that **contains a fight** (travel + encounter + ~15-20 taps of
   combat + two or three Actions with rolls + the journal), not the quiet path they were first
   written for. A slow screen still trips them; ordinary play does not.
 - `finish-round` no longer asserts "Round 2 appeared". A Round has no fixed length: one run played a

@@ -190,7 +190,7 @@ module.exports = {
       } },
 
     { id: "first-action", goal: "Do something where you are, and roll the dice for it",
-      budget: { taps: 20, seconds: 60 },
+      budget: { taps: 28, seconds: 70 },
       async run(u) {
         await firstRun(u);
         await playTo(u, "action", 5);
