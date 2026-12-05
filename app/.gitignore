@@ -28,3 +28,5 @@ bots/.drive/
 
 # play-bots root-based build
 dist-bots
+# play-bots
+bots/.ux-drive/

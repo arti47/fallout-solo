@@ -329,6 +329,83 @@ Settled at 11 consecutive clean campaigns (85 actions each) plus the quick gate.
 
 ---
 
+## UX Bots — Is The App Easy To Use? — ✅ SET UP (findings not yet acted on)
+
+Upgraded play-bots to **v1.3.1** and turned on its UX bots. The scripted bots check the *rules*; the
+UX bots check whether **a person** gets through. Twenty-one personas (a total newbie, an impatient
+tapper, a child, a rules veteran, 200% text, a screen-reader user, colour-blind, a dim room,
+one-handed, a small phone, a tablet, a bad network…) play the adapter's tasks through the real
+screen, tapping controls **by their visible label**, and every tap is checked for dead ends, a
+result with only ✕, missing feedback, unnamed controls, jargon, reading level, tap-target size,
+thumb reach, contrast, cut-off labels, dead taps, rage taps, wandering and accessibility (axe).
+
+**Upgrading**
+- `npx --yes github:arti47/play-bots#v1.3.1 init --update && npm install`. Note: a plain
+  `npm install` keeps the lockfile's old resolved commit, so the pin moved to v1.3.1 while the CLI
+  still ran 1.0.0 — `rm -rf node_modules/play-bots && npm install 'github:arti47/play-bots#v1.3.1'`
+  fixes it. Always check `npx play-bots version` after an update.
+- The update adds the `bots:ux` / `bots:ux:all` scripts, `.claude/agents/ux-stranger.md` and a
+  refreshed `.claude/skills/play-bots/SKILL.md`. It never touches the adapter.
+- The generated scripts do **not** build first, but this adapter serves `dist-bots`, so both were
+  changed to `npm run build:bots && play-bots ux …`.
+- There is no `node_modules/play-bots/CLAUDE.md` in v1.3.1 (no §0b). The reference is
+  `node_modules/play-bots/README.md`, "UX bots", plus `lib/ux.js` and `core/ux/*`.
+
+**The `ux` block** (`bots/adapters/wasteland-wanderer/ux.js`)
+- `firstLaunch: true` — every task starts on a fresh device with empty storage, so the app opens on
+  Vault-Tec Registration exactly as it does for someone who just installed it.
+- **7 tasks**, each with a newcomer's budget (personas scale them): `start-playing`, `first-step`,
+  `first-action`, `finish-round`, `check-yourself`, `look-up-rule`, `end-story`.
+- The tasks play through the **Director**, the way a person is meant to: its label changes with the
+  game state, so it is tapped by its tag with a human name for the report; everything else goes by
+  visible label.
+- **24 jargon words** with plain wording (HP, AP, LP, TN, Rads, 2d20, Difficulty, Complication,
+  Threat, Perk, Tag, Oppose, Endure, Blocker, Dweller, Caps, Supplies, Oracle, Muse…).
+- Selectors: `explained` (the collapsible "What to do here" panel), `result`, `nav`, `help` (that
+  panel's toggle plus the Codex tab), `dialog` (`.fixed.inset-0` — every modal in the app),
+  `screen` (`main`). A `route` function names each screen, splitting the Round tab into its four
+  stages plus Combat, because those are four different screens to a player.
+- `level` maps the persona's experience onto the app's own hand-holding (`hintsEnabled` /
+  `tutorialEnabled` in the persisted store), `undo` tries to take back travelling to the wrong
+  square, `update` checks the service worker offers a new build rather than swapping it underneath,
+  and `quiz` asks the AI stranger what the app taught it.
+
+**Running them**
+```
+npm run bots:ux         # quick personas: newbie, impatient, rules veteran, large text
+npm run bots:ux:all     # all 21 personas
+npx play-bots ux replay <run-id> --video --shrink
+```
+Report: `app/bots/reports/ux/index.html` (gitignored). Exit 1 on any fail finding.
+
+**One real app bug the UX bots found** (not yet fixed — awaiting a decision)
+- **The Victory card covers a live ENDURE! button.** `finishCombat` (`CombatView.tsx`) sets
+  `endState` but never clears `pendingDamage` (or `pendingComplication`). All three overlays are
+  `z-50` siblings, so when a fight ends while an Endure prompt is pending, the Victory card paints
+  on top of a still-mounted, still-visible, still-focusable `ENDURE!`. A real finger pressing it
+  hits the Victory card instead; a screen reader still reads it. Reported as
+  `blocked: Wanted to tap "ENDURE!", but "VICTORY … Continue" is on top of it`.
+  The likely fix is clearing `pendingDamage` and `pendingComplication` in `finishCombat`.
+- The scripted bots never caught this: `Screen.tap` calls `e.click()` in the page, which ignores
+  overlays. The UX bots tap real coordinates, which is why only they see it. **When a scripted bot
+  and a UX bot disagree about whether a control is pressable, the UX bot is right.**
+
+**Adapter mistakes fixed during the port** (bot, not app)
+- Driving combat through `page.evaluate` clicks bypassed the UX instrumentation entirely — nothing
+  was measured and the helper could not act, so it absorbed 157 Endure prompts in a row. Combat is
+  now played through `u.tap` like everything else.
+- A hand-written overlay priority list was wrong. The spotlight panels are `z-50` siblings, so the
+  bot now takes the **last one in document order** — the one actually painted on top. That change is
+  what surfaced the bug above.
+- The impatient persona double-taps, which re-collapses the "End your story" disclosure; the task
+  reopens it rather than stalling.
+
+Two `doctor` gaps are left over from the upgrade and are unrelated to the UX bots: v1.3.1 wants an
+`adapter.rules` inventory (so the report can say which rules were actually checked) and
+`adapter.mutants` (to prove the referee's checks bite). Neither exists yet.
+
+---
+
 ## Chapter 3 (Character Creation) Rules Audit — ✅ DONE
 
 Full line-by-line audit of the creation flow against the Chapter 3 rulebook text. Verified correct: Population/Reputation ranges + sole-survivor skip, Linked-NPC 4-column rolls and all four NPC sub-tables, Vault Number 1-122, all 32 Known Vaults (numbers/truths/regions), the full 20-row G.O.A.T. table with ranks, the 17-entry Skill Item Table, 15+INT / INT-bonus skill pools with the 5-rank cap and exactly 2 Tags, HP = 5+END, Luck = ⌈LCK/2⌉, Level 1, AP = 0 capped by AGI, the 20-entry Goal table, all 10 Blocker types with correct ranges, outer-edge Blocker Location, and the Unknown-Location skip.

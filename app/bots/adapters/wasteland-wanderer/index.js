@@ -9,6 +9,7 @@
    the Director on every beat as well as the screens behind it. */
 const F = require("./flows");
 const ref = require("./referee");
+const ux = require("./ux");
 
 const MODES = ["solo"];
 
@@ -102,6 +103,9 @@ module.exports = {
     if (wide > 2) out.push({ message: `The page scrolls sideways (${wide}px)` });
     return out;
   },
+
+  // Is the app easy to use? (npx play-bots ux — see ux.js.)
+  ux,
 
   // The AI player's driver.
   drive: {
