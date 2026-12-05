@@ -89,6 +89,15 @@ async function fight(u, maxTurns = 18) {
     if (panel && panel.tag === "combat-continue") { await u.tap({ tag: "combat-continue", label: "Continue (read the roll)" }, { result: true }); continue; }
     if (panel && panel.tag === "additional-done") { await u.tap("Done — foes act"); continue; }
 
+    // The foes' beat resolves on its own after about a second — a person just
+    // watches it, so wait rather than spend a tap. Only press the skip if the
+    // beat is somehow still there afterwards.
+    if (await u.sees("Let them have it")) {
+      await u.wait(1100);
+      if (await u.sees("Let them have it")) await u.tap("Let them have it");
+      continue;
+    }
+
     // The board itself. Count every foe, tappable or not: are we winning?
     const foes = await u.eval(() => [...document.querySelectorAll("[data-bot=foe]")].map((f) => ({ name: f.dataset.botName, threat: Number(f.dataset.botThreat), off: !!f.disabled })));
     if (foes.length < fewest) { fewest = foes.length; stuck = 0; } else stuck++;
@@ -181,7 +190,7 @@ module.exports = {
       } },
 
     { id: "first-action", goal: "Do something where you are, and roll the dice for it",
-      budget: { taps: 16, seconds: 50 },
+      budget: { taps: 20, seconds: 60 },
       async run(u) {
         await firstRun(u);
         await playTo(u, "action", 5);
@@ -194,7 +203,7 @@ module.exports = {
       } },
 
     { id: "finish-round", goal: "Play a whole Round through by pressing the one button",
-      budget: { taps: 40, seconds: 110 },
+      budget: { taps: 50, seconds: 120 },
       async run(u) {
         await firstRun(u);
         for (let i = 0; i < 16; i++) {
@@ -233,7 +242,7 @@ module.exports = {
       } },
 
     { id: "end-story", goal: "Decide to stop wandering, and write the last entry of your story",
-      budget: { taps: 14, seconds: 60 },
+      budget: { taps: 18, seconds: 70 },
       async run(u) {
         await firstRun(u);
         await playTo(u, "action", 6);
@@ -383,6 +392,15 @@ module.exports = {
     // costs a Supply and you carry on from there, which is what a person at a
     // table would do.
     { kind: "no-undo", screen: "wrong-square" },
+
+    // Not an app fault either: play-bots' static server answers any unknown path
+    // with a literal 404, so reloading on a client-side route (/round) during a
+    // task lands on "not found" — a page with nothing on it. The app ships the
+    // GitHub Pages SPA fallback for exactly this (public/404.html, which Pages
+    // serves for unknown paths and which restores the route), and it is in the
+    // build the bots run. Narrow on purpose: this matches only the bare route
+    // name, never a real Round screen like "Round · Travel".
+    { kind: "dead-end", screen: "^Round$" },
 
     // Not an app fault: the check bumps sw.js through a Playwright route, but a
     // service worker's own update fetch bypasses page routes, so the browser

@@ -435,6 +435,21 @@ game's vocabulary, and the Codex and the per-screen panel explain them. Acceptin
 away the one signal that would show the app getting *more* jargon-heavy. Note that the panel is
 collapsed by default, so only its one-line summary counts as explanation on screen.
 
+**What the other 17 personas added** (the quick four cannot see these)
+- **The foes' beat was a dead end**, hit by 7 personas (child, cautious, screen-reader, one-handed,
+  tablet, low-light, bad-network). `concludePlayerTurn` set `phase = 'enemyTurn'` and resolved the
+  foes in a bare `setTimeout`; for that ~1 s the foes render disabled *and* the choose panel is
+  hidden behind its `phase === 'choose'` gate, so the screen had **no controls at all** — while the
+  Director still said "tap a foe to attack it", instructing something impossible. The pacing timer
+  is now held in a ref and the beat says whose turn it is, with **"Let them have it"** to resolve it
+  at once. (A person never has to press it — it still resolves on its own — so the bots wait for it
+  rather than spending a tap, which is what a player does.)
+- **Not an app fault:** the `parent-child` persona reloads mid-task and three runs landed on a blank
+  "not found". That is play-bots' own static server, which answers any unknown path with a literal
+  404; the app ships the GitHub Pages SPA fallback (`public/404.html`) and it is in the build the
+  bots run. Accepted as `{ kind: "dead-end", screen: "^Round$" }` — narrow on purpose, so a real
+  dead end on `Round · Travel` or `Round · Combat` still fails the run.
+
 **Two bot-side changes worth knowing about**
 - Relabelling the alert to "Start playing" broke the adapter's own `firstRun()`, which tapped "OK":
   every task stalled on its first tap. Obvious instantly (28 runs went `✗`) and fixed in the adapter —
@@ -443,6 +458,9 @@ collapsed by default, so only its one-line summary counts as explanation on scre
   this screen asking for". They are identical on every screen and never the next move, so they now
   carry `data-ux="chrome"` and the adapter's `nav` selector includes it — the same treatment the
   bottom tab bar already got.
+- Task budgets are sized for a Round that **contains a fight** (travel + encounter + ~15-20 taps of
+  combat + two or three Actions with rolls + the journal), not the quiet path they were first
+  written for. A slow screen still trips them; ordinary play does not.
 - `finish-round` no longer asserts "Round 2 appeared". A Round has no fixed length: one run played a
   fight, a Level Up, three Actions and a second fight in 30 taps and was still in Round 1 because
   foes kept arriving. It now asserts the Director's actual promise — press it and there is always a
