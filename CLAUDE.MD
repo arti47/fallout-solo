@@ -462,11 +462,19 @@ collapsed by default, so only its one-line summary counts as explanation on scre
   so for ~1 s the screen gave no sign it was busy. The pacing timer is now held in a ref and the
   beat says whose turn it is, with **"Let them have it"** to resolve it at once. A person never has
   to press it — it still resolves on its own — so the bots wait rather than spend a tap.
-- **Not an app fault:** the `parent-child` persona reloads mid-task and three runs landed on a blank
+- **Not an app fault:** the personas that reload mid-task (`parent-child`, `chaos`) land on a blank
   "not found". That is play-bots' own static server, which answers any unknown path with a literal
   404; the app ships the GitHub Pages SPA fallback (`public/404.html`) and it is in the build the
-  bots run. Accepted as `{ kind: "dead-end", screen: "^Round$" }` — narrow on purpose, so a real
-  dead end on `Round · Travel` or `Round · Combat` still fails the run.
+  bots run. The first attempt accepted `dead-end` on `^Round$`, which only covered the route that
+  persona happened to reload on — `chaos` then hit the same thing on `/creation`. Widening the
+  accept would have masked real dead ends on real screens, so **`ux.route` now recognises the page
+  (no `#root` element means it is not this app) and names it `server 404 (not the app)`**, and the
+  accept matches only that.
+- **A long result panel hid its own way on.** The `chaos` persona rotates the phone; in landscape
+  (390px tall) a wordy outcome pushed **Acknowledge** below the fold, leaving nothing tappable in
+  view. The manifest declares `orientation: portrait` so the installed app never rotates, but a
+  browser tab can, and a long enough outcome does the same in portrait. The acknowledge button is
+  now `sticky bottom-0` inside the result panel, so the way on is always in view.
 
 **Two bot-side changes worth knowing about**
 - Relabelling the alert to "Start playing" broke the adapter's own `firstRun()`, which tapped "OK":
