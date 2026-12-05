@@ -314,6 +314,13 @@ module.exports = {
   // A screen's name, for grouping findings: the tab, and on the Round tab the
   // stage of the Round (the four stages are four different screens to a player).
   route: `() => {
+    // play-bots' static server answers any unknown path with a literal "not
+    // found", so a persona that reloads mid-task (chaos, parent-child) lands on
+    // a bare page that is not the app at all. Name it for what it is, so its
+    // "nothing to tap" can be accepted without masking a real dead end on a
+    // screen of the same name. The app itself ships the GitHub Pages SPA
+    // fallback (public/404.html) for this, which that server never serves.
+    if (!document.getElementById("root")) return "server 404 (not the app)";
     const seg = location.pathname.split("/").filter(Boolean).pop() || "stats";
     const name = { round: "Round", stats: "Stats", inventory: "Inventory", data: "Data", map: "Map", journal: "Journal", codex: "Codex", creation: "Creation" }[seg] || seg;
     const v = document.querySelector("[data-bot=vitals]");
@@ -397,14 +404,11 @@ module.exports = {
     // "OK" by the owner's decision: it is an acknowledgement, not a step.
     { kind: "dead-end", screen: "SYSTEM ALERT" },
 
-    // Not an app fault either: play-bots' static server answers any unknown path
-    // with a literal 404, so reloading on a client-side route (/round) during a
-    // task lands on "not found" — a page with nothing on it. The app ships the
-    // GitHub Pages SPA fallback for exactly this (public/404.html, which Pages
-    // serves for unknown paths and which restores the route), and it is in the
-    // build the bots run. Narrow on purpose: this matches only the bare route
-    // name, never a real Round screen like "Round · Travel".
-    { kind: "dead-end", screen: "^Round$" },
+    // Not an app fault either: the page a reload lands on is play-bots' own
+    // static server saying "not found", not a screen of this app — see the
+    // route function above, which names it so this accept cannot hide a real
+    // dead end on any actual screen.
+    { kind: "dead-end", screen: "^server 404" },
 
     // Not an app fault: the check bumps sw.js through a Playwright route, but a
     // service worker's own update fetch bypasses page routes, so the browser

@@ -600,7 +600,7 @@ function ActionResolver({ action, onDone, onFoes }: { action: GameAction; onDone
         <ul className="text-sm normal-case space-y-1">
           {action.success.map((s, i) => <li key={i}>• {s}</li>)}
         </ul>
-        <button onClick={onDone} data-bot="ack" className="w-full border border-[#14FF00] p-2 hover:bg-[#14FF00] hover:text-black">Done</button>
+        <button onClick={onDone} data-bot="ack" className="w-full border border-[#14FF00] p-2 bg-[#051a05] hover:bg-[#14FF00] hover:text-black sticky bottom-0">Done</button>
       </div>
     );
   }
@@ -819,7 +819,7 @@ function ActionResolver({ action, onDone, onFoes }: { action: GameAction; onDone
           </div>
         )}
 
-        <button onClick={onDone} data-bot="ack" className="w-full border-2 border-[#14FF00] p-2 font-bold hover:bg-[#14FF00] hover:text-black">
+        <button onClick={onDone} data-bot="ack" className="w-full border-2 border-[#14FF00] p-2 font-bold bg-[#051a05] hover:bg-[#14FF00] hover:text-black sticky bottom-0">
           Acknowledge
         </button>
       </div>
