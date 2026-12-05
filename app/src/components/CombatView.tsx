@@ -122,6 +122,9 @@ export default function CombatView({ onExit, initialAction = 'Oppose' }: CombatV
   const [pendingAdditional, setPendingAdditional] = useState<{ targetThreat: number; explosive: boolean } | null>(null);
   const [addClaimed, setAddClaimed] = useState<string[]>([]);
   const [choosingNext, setChoosingNext] = useState(false);
+  // A Combat State's full wording is reference, not instruction: collapsed so
+  // the foes and the action buttons stay on the first screen of a phone.
+  const [stateOpen, setStateOpen] = useState(false);
   // The foes' beat: how many actions are queued, and the pacing timer holding
   // them, so the screen always has something on it and a way to hurry it along.
   const [pendingFoeActions, setPendingFoeActions] = useState(1);
@@ -778,9 +781,18 @@ export default function CombatView({ onExit, initialAction = 'Oppose' }: CombatV
 
       {/* ---------- COMBAT STATE ---------- */}
       {combatState && (
-        <div className="border border-amber-400/60 text-amber-400 p-2 text-xs normal-case flex gap-1">
-          <span className="font-bold uppercase shrink-0">State —</span>
-          <span>{combatState}</span>
+        <div className="border border-amber-400/60 text-amber-400 text-xs normal-case">
+          <button
+            onClick={() => setStateOpen(!stateOpen)}
+            aria-expanded={stateOpen}
+            className="w-full flex items-start gap-1 p-2 text-left hover:bg-amber-400/10"
+          >
+            <span className="font-bold uppercase shrink-0">State —</span>
+            <span className="flex-1 min-w-0">
+              {stateOpen ? combatState : (stateName || combatState)}
+            </span>
+            <ChevronDown size={14} className={`shrink-0 mt-0.5 transition-transform ${stateOpen ? '' : '-rotate-90'}`} />
+          </button>
         </div>
       )}
 

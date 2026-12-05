@@ -430,20 +430,33 @@ undone by design, and a confirmation step would undo the one-tap flow the Direct
 Playwright page routes, so the bumped `sw.js` is never served and nothing installs. Verified by
 counting requests: the server saw the update fetch while the route did not.
 
+**Known, not yet addressed:** on the Action stage with a long modifier list, "Roll 2d20" sits about
+1340px down — the thing you came to press is a long scroll away. It is not flagged, because the
+solution buttons above it are on screen, but it is the same shape as the Combat State problem.
+
 **107 `jargon` warnings are left standing on purpose.** HP, AP, TN, Threat, Rads and Perk are the
 game's vocabulary, and the Codex and the per-screen panel explain them. Accepting it would throw
 away the one signal that would show the app getting *more* jargon-heavy. Note that the panel is
 collapsed by default, so only its one-line summary counts as explanation on screen.
 
 **What the other 17 personas added** (the quick four cannot see these)
-- **The foes' beat was a dead end**, hit by 7 personas (child, cautious, screen-reader, one-handed,
-  tablet, low-light, bad-network). `concludePlayerTurn` set `phase = 'enemyTurn'` and resolved the
-  foes in a bare `setTimeout`; for that ~1 s the foes render disabled *and* the choose panel is
-  hidden behind its `phase === 'choose'` gate, so the screen had **no controls at all** — while the
-  Director still said "tap a foe to attack it", instructing something impossible. The pacing timer
-  is now held in a ref and the beat says whose turn it is, with **"Let them have it"** to resolve it
-  at once. (A person never has to press it — it still resolves on its own — so the bots wait for it
-  rather than spending a tap, which is what a player does.)
+- **Nothing to tap in combat**, hit by 7 personas (child, cautious, screen-reader, one-handed,
+  tablet, low-light, bad-network). The cause was **the Combat State card**: some states carry a
+  paragraph of rulebook prose (Radiation runs six lines), and on a 390px phone that pushed the foe
+  list and every action button below the fold. The checker counts only controls actually on screen,
+  so what a player saw was the Director saying "tap a foe to attack it", a block of radiation text,
+  and nothing to press but the tab bar. Scrolling would have found the buttons; nothing said so.
+  The state's wording is reference, not instruction, so it is **collapsed to its name** with the
+  full text one tap away — the same treatment the per-screen hint gets.
+  *Worth recording how this went wrong:* the first fix (commit `80b2f7c`) blamed the foes' turn,
+  inferred from a disabled foe and the `phase === 'choose'` gate in the source. It changed nothing —
+  same finding, same screenshot, 6 personas. **Read which controls are on screen before theorising
+  about why there are none.** The enemy-turn panel that fix added is kept because that beat really
+  did show nothing and say nothing, but it was not this bug.
+- **The foes' beat said nothing.** `concludePlayerTurn` resolved the foes in a bare `setTimeout`,
+  so for ~1 s the screen gave no sign it was busy. The pacing timer is now held in a ref and the
+  beat says whose turn it is, with **"Let them have it"** to resolve it at once. A person never has
+  to press it — it still resolves on its own — so the bots wait rather than spend a tap.
 - **Not an app fault:** the `parent-child` persona reloads mid-task and three runs landed on a blank
   "not found". That is play-bots' own static server, which answers any unknown path with a literal
   404; the app ships the GitHub Pages SPA fallback (`public/404.html`) and it is in the build the
