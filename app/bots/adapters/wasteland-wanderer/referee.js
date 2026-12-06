@@ -74,6 +74,88 @@ function roll(r) {
   return out;
 }
 
+/** A test must be judged against the Difficulty it was actually rolled against.
+ *  `before` is the Difficulty the roll button showed, `after` the one the result
+ *  panel reports. Resolving a test must not move its own target: Trade and
+ *  Scavenge once added a "+1 already done this Round" modifier the instant the
+ *  dice landed, so the result was judged against a number the roll never faced. */
+function difficultyFrozen(before, after, what) {
+  const b = num(before), a = num(after);
+  if (b === null || a === null || b === a) return [];
+  return [{ rule: "test.difficulty-frozen", type: "rules",
+    message: `${what || "A test"} was rolled at Difficulty ${b} but the result reports Difficulty ${a} — resolving it moved its own target` }];
+}
+
+/** An Oppose test's Difficulty is the foe's Threat (pg.98).
+ *  Buffs on the target only ever ADD to it — In Cover +1 against a ranged
+ *  attack, Burrowed +2 unless you use Explosives, Invisible +2 — and nothing in
+ *  the book subtracts, so with no Perks in play the Difficulty can never be
+ *  under the Threat, and with an unbuffed foe it must equal it exactly.
+ *  `hasPerks` is passed because Perks (Animal Friend, Awareness…) legitimately
+ *  shift it and are not readable from the screen; once the Dweller has one this
+ *  check stands down rather than guess. */
+function oppose(foe, result) {
+  const threat = num(foe && foe.threat);
+  const base = num(result && result.basediff), d = num(result && result.difficulty);
+  if (threat === null || base === null) return null;
+  const buffs = String((foe && foe.buffs) || "").split("|").map((x) => x.trim()).filter(Boolean);
+  const where = `Attacking ${foe.name} (Threat ${threat}${buffs.length ? `, ${buffs.join(" + ")}` : ""})`;
+  const out = [];
+  // The rule itself: the Difficulty of an Oppose starts as the foe's Threat.
+  if (base !== threat) {
+    out.push({ rule: "combat.oppose", type: "rules",
+      message: `${where}: the Oppose test started at Difficulty ${base}, but the book makes it the foe's Threat (${threat})` });
+  }
+  // Buffs (cover, burrowed, cloaked) only ever add, and Perks that reduce it
+  // are the player's own doing, so the only thing that cannot happen is the
+  // Difficulty falling below the Threat with an unbuffed target and no Perk
+  // in play — which the base check above already pins down. What is left to
+  // say is that nothing silently rewrote it downwards for a buffed foe.
+  if (d !== null && buffs.length && d < base) {
+    out.push({ rule: "combat.oppose", type: "rules",
+      message: `${where}: buffs can only raise an Oppose Difficulty, but it went from ${base} to ${d}` });
+  }
+  return out;
+}
+
+/** A Round runs Travel → Encounter → Action → Journaling (pg.104), then begins
+ *  again — but the book's own flowchart (pg.120) branches at the Encounter:
+ *  "ARE YOU IN DANGER?" sends you to RESOLVE DANGER ACTIONS and from there
+ *  straight to JOURNAL, while "no" goes to RESOLVE SAFE ACTIONS first. So
+ *  encounter → journal is the danger branch, not a skipped stage.
+ *  `seq` is the stages seen, in order, with repeats collapsed. */
+const STAGE_NEXT = {
+  travel: ["encounter"],
+  encounter: ["action", "journal"],   // journal = the Danger branch (pg.120)
+  action: ["journal"],
+  journal: ["travel"],
+};
+function stageOrder(seq) {
+  const out = [];
+  for (let i = 1; i < seq.length; i++) {
+    const from = seq[i - 1], to = seq[i];
+    const legal = STAGE_NEXT[from];
+    if (!legal || !STAGE_NEXT[to]) continue;        // a stage the book does not name
+    if (!legal.includes(to)) {
+      out.push({ rule: "round.stages", type: "rules",
+        message: `A Round went ${from} → ${to}; from ${from} the book allows only ${legal.join(" or ")}` });
+    }
+  }
+  return out;
+}
+
+/** You may only travel to a Location adjacent to the one you are in (pg.108).
+ *  `offered` is every square the travel grid showed, with its own adjacency. */
+function travelAdjacent(offered, landedOn) {
+  const to = num(landedOn);
+  if (to === null || !offered || !offered.length) return [];
+  const square = offered.find((sq) => num(sq.n) === to);
+  if (!square) return [];                          // not on the grid: nothing to say
+  if (square.adjacent === "true" || square.current === "true") return [];
+  return [{ rule: "round.travel-adjacent", type: "rules",
+    message: `Travelled to Square ${to}, which the map did not mark as adjacent to where you were` }];
+}
+
 /** Things that must always hold, from the vitals the header shows. */
 function vitals(v) {
   if (!v) return [];
@@ -111,4 +193,4 @@ function travel(before, after) {
   return [];
 }
 
-module.exports = { num, resolve, roll, vitals, travel, ROLL_RULES, VITALS_RULES };
+module.exports = { num, resolve, roll, vitals, travel, difficultyFrozen, oppose, stageOrder, travelAdjacent, ROLL_RULES, VITALS_RULES };

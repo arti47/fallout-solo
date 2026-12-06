@@ -40,6 +40,25 @@ module.exports = [
     replace: "passed:a>r,excess:",
   },
   {
+    id: "oppose-ignores-threat",
+    rule: "combat.oppose",
+    file: "assets/index-*.js",
+    // An Oppose test's Difficulty is the foe's Threat (pg.98). This starts it
+    // one higher, so it no longer derives from the foe in front of you.
+    find: "sol:c,difficulty:o,baseDifficulty:s",
+    replace: "sol:c,difficulty:o,baseDifficulty:s+1",
+  },
+  {
+    id: "difficulty-moves-after-the-roll",
+    rule: "test.difficulty-frozen",
+    file: "assets/index-*.js",
+    // A test is judged against the Difficulty it was rolled against (pg.62).
+    // This reports a different one on the result panel than the roll faced —
+    // the shape of the real bug the bots found on their first run.
+    find: '"data-bot-difficulty":$e,"data-bot-successes":M.successes',
+    replace: '"data-bot-difficulty":$e+1,"data-bot-successes":M.successes',
+  },
+  {
     id: "rads-ignore-max-hp",
     rule: "health.rads",
     file: "assets/index-*.js",
