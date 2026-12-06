@@ -32,14 +32,24 @@ async function survive(ctx, bot) {
   // Escape the rules keep for exactly this (pg.97/218) rather than loop.
   bot._revives = (bot._revives || 0) + 1;
   const canEscape = (await ctx.screen.all("death-escape")).some((b) => !b.disabled);
+  let escaped = false;
   if ((bot.style === "cautious" || bot._revives >= 3) && canEscape) {
     ctx.log(bot, "down to 0 HP — spends all Luck on a Miraculous Escape");
     await ctx.screen.tap("death-escape");
+    escaped = true;
   } else {
     ctx.log(bot, "down to 0 HP — lives on");
     await ctx.screen.tap("death-live");
   }
   await wait(ctx, 600);
+  // One Miraculous Escape result is not an escape at all: "This Is It…"
+  // (19-20, pg.218) ends the story, and the panel then offers the Epilogue
+  // rather than "Wake Up…". Staying at 0 HP is correct there, so the rule
+  // only applies when the Dweller actually lived.
+  if (escaped && !(await ctx.screen.has("death-wake"))) {
+    ctx.log(bot, 'the Miraculous Escape rolled "This Is It…" — the story ends here');
+    return true;
+  }
   const v = await vitals(ctx);
   // Surviving must leave you alive (pg.97/218).
   await ctx.verify(bot, "health.survive",
@@ -124,6 +134,7 @@ async function fight(ctx, bot, maxTurns = 60) {
     if (await ctx.screen.has("combat-finish")) {
       const end = await ctx.screen.read("combat-finish");
       ctx.log(bot, `the fight ends: ${end && end.kind}`);
+      await ctx.verify(bot, "combat.loot", ref.loot(end));
       await ctx.screen.tap("combat-finish");
       await wait(ctx, 500);
       return;
@@ -169,12 +180,19 @@ async function fight(ctx, bot, maxTurns = 60) {
 
     if (live.length) {
 
-      // Threat sets the Oppose Difficulty (pg.98), so a cautious bot picks the weakest.
-      const order = bot.style === "cautious"
-        ? [...live].sort((a, b) => Number(a.threat) - Number(b.threat))
-        : [...live].sort((a, b) => Number(b.threat) - Number(a.threat));
+      // Threat sets the Oppose Difficulty (pg.98), so the weakest foe is the
+      // easiest to Defeat and thinning the board is how a fight is won. That
+      // is what most players do, so it is the default here; only the styles
+      // that declare "highest-threat" go for the biggest thing in the room.
+      const goesBig = bot.style === "fighter" || bot.style === "chaos";
+      const order = goesBig
+        ? [...live].sort((a, b) => Number(b.threat) - Number(a.threat))
+        : [...live].sort((a, b) => Number(a.threat) - Number(b.threat));
       const target = order[0];
-      await ctx.screen.tap("foe", { where: { name: target.name } });
+      // Tap by position, not by name: several foes of the same kind share a
+      // name, and a name lookup takes the last of them — so the bot could
+      // attack a different foe than the one it reasoned about.
+      await ctx.screen.tap("foe", { index: target._i });
       ctx.log(bot, `attacks ${target.name} (Threat ${target.threat})`);
       await wait(ctx, 700);
       // That foe's Threat should be the Difficulty you just rolled against.
@@ -183,6 +201,15 @@ async function fight(ctx, bot, maxTurns = 60) {
       if (res && String(res.action) === "Oppose") {
         const found = ref.oppose(target, res);
         if (found) await ctx.verify(bot, "combat.oppose", found);
+        // …and a successful Oppose takes that foe off the board (pg.293).
+        // Only a PASSED Oppose tests that rule, so only then does it count as
+        // exercised: a check that short-circuits is not evidence of anything.
+        if (await ctx.screen.has("combat-continue")) await ctx.screen.tap("combat-continue");
+        await wait(ctx, 500);
+        if (ref.num(res.passed === "true" ? 1 : 0)) {
+          const after = await ctx.screen.all("foe");
+          await ctx.verify(bot, "combat.threat", ref.opposeDefeats(target, res, foes, after));
+        }
       }
       continue;
     }
@@ -239,6 +266,21 @@ async function beat(ctx, bot) {
   if (kind === "levelUp" && (await ctx.screen.has("levelup-auto"))) {
     await ctx.screen.tap("levelup-auto");
     await wait(ctx, 400);
+  }
+  // Each Action may be taken once per Round (pg.120): note what the Round has
+  // already used, then check this one was not among them.
+  if (kind === "openAction" && step.action) {
+    // Two ways to be wrong: the app runs an Action it already recorded, or it
+    // forgets to record one and offers it again. The first reads the app's own
+    // list; the second needs the bots to keep their own count per Round.
+    const round = String((before && before.round) || "?");
+    if (bot._actionRound !== round) { bot._actionRound = round; bot._actionsSeen = []; }
+    const repeated = bot._actionsSeen.includes(step.action)
+      ? [{ type: "rules", message: `The Director offered "${step.action}" twice in Round ${round}; the book allows each Action once (already run: ${bot._actionsSeen.join(", ")})` }]
+      : [];
+    bot._actionsSeen.push(step.action);
+    await ctx.verify(bot, "round.one-action",
+      ref.oneAction(before && before.actions, step.action).concat(repeated));
   }
   // An Action that needs a Skill Test opens the resolver.
   await resolveTest(ctx, bot);

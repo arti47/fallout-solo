@@ -10,7 +10,8 @@ import { useGameState } from '../store/gameState';
 export default function Layout() {
   const {
     hp, maxHp, rads, ap, maxAp, luck, maxLuck, combatActive,
-    supplies, caps, level, xp, round, day, stage, currentSector, inDanger
+    supplies, caps, level, xp, round, day, stage, currentSector, inDanger,
+    actionsThisRound
   } = useGameState();
 
   const navItems = [
@@ -52,6 +53,7 @@ export default function Layout() {
           data-bot-sector={currentSector}
           data-bot-danger={String(inDanger)}
           data-bot-combat={String(combatActive)}
+          data-bot-actions={actionsThisRound.join('|')}
         >
           <span className="uppercase">HP {hp}/{Math.max(1, maxHp - rads)}</span>
           <span className="uppercase">AP {ap}/{maxAp}</span>

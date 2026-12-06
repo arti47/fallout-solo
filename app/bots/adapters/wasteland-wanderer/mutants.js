@@ -8,6 +8,16 @@
    as a failure rather than a pass. A stale mutant is a signal to re-read the bundle and re-pin the
    string, not to delete the mutant.
 
+   `combat.threat` and `combat.loot` have no mutant, though both are checked and
+   a full campaign exercises them (12 and 6 times). `play-bots mutate` always
+   plays the QUICK profile, and on its fixed seed the bots never win an Oppose —
+   the one fight is a lone Deathclaw at Threat 5 — so neither rule's check ever
+   gets a chance to fire and both mutants came back "missed" meaning "never
+   tried". Deepening the quick profile (16 -> 36 beats), running two sessions and
+   making the bots attack the weakest foe first all failed to change that. No
+   mutant is better than one that reports a weak check when the truth is an
+   unreached code path; prove these two with `npm run bots` instead.
+
    Only rules a short quick run reliably exercises are planted here. Breaking the Natural-20
    Complication, the AP cap or the no-Supplies travel cost would be caught only if a run happened to
    roll a 20, overfill AP or run dry — a "missed" verdict would then mean "never tried", not "weak
@@ -57,6 +67,15 @@ module.exports = [
     // the shape of the real bug the bots found on their first run.
     find: '"data-bot-difficulty":$e,"data-bot-successes":M.successes',
     replace: '"data-bot-difficulty":$e+1,"data-bot-successes":M.successes',
+  },
+  {
+    id: "special-spread-wrong",
+    rule: "create.special",
+    file: "assets/index-*.js",
+    // Creation starts every Attribute at 4 and spends exactly 12 more, so a
+    // finished Dweller totals 40 (pg.61). This reports one point too many.
+    find: '"data-bot-s":u.S',
+    replace: '"data-bot-s":u.S+1',
   },
   {
     id: "rads-ignore-max-hp",

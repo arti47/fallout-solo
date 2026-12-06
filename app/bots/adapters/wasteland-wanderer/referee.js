@@ -156,6 +156,88 @@ function travelAdjacent(offered, landedOn) {
     message: `Travelled to Square ${to}, which the map did not mark as adjacent to where you were` }];
 }
 
+/** What the book promises a Dweller is made of (Chapter 3), read from the
+ *  S.P.E.C.I.A.L. block on the character sheet and the header's own numbers. */
+function creation(sp, v) {
+  if (!sp || !v) return { special: [], luck: [] };
+  const keys = ["s", "p", "e", "c", "i", "a", "l"];
+  const vals = keys.map((k) => num(sp[k]));
+  if (vals.some((x) => x === null)) return { special: [], luck: [] };
+  const total = vals.reduce((a, b) => a + b, 0);
+  const special = [];
+  // Stage 2 (pg.61): every Attribute starts at 4 — 28 in all — and creation
+  // distributes exactly 12 more, so a finished Dweller totals 40 and no
+  // Attribute is under 4 or over 10.
+  if (total !== 40) {
+    special.push({ rule: "create.special", type: "rules",
+      message: `S.P.E.C.I.A.L. totals ${total} (${keys.map((k, i) => k.toUpperCase() + vals[i]).join(" ")}); creation starts every Attribute at 4 and spends exactly 12 more, so it totals 40` });
+  }
+  const bad = keys.filter((k, i) => vals[i] < 4 || vals[i] > 10);
+  if (bad.length) {
+    special.push({ rule: "create.special", type: "rules",
+      message: `${bad.map((k) => k.toUpperCase()).join(", ")} is outside the 4-10 an Attribute may hold at creation` });
+  }
+  // Stage 4 (pg.68): Luck Points are the Luck Attribute halved, rounded up.
+  const luck = [];
+  const lp = num(v.lpmax), L = num(sp.l);
+  if (lp !== null && L !== null && lp !== Math.ceil(L / 2)) {
+    luck.push({ rule: "create.luck-points", type: "rules",
+      message: `Luck ${L} should give ${Math.ceil(L / 2)} Luck Points, but the maximum shows ${lp}` });
+  }
+  return { special, luck };
+}
+
+/** Each Action may be taken once per Round (pg.120). `taken` is the list the
+ *  header carries before the Action resolves. */
+function oneAction(taken, name) {
+  const list = String(taken || "").split("|").map((x) => x.trim()).filter(Boolean);
+  if (!name || !list.includes(name)) return [];
+  return [{ rule: "round.one-action", type: "rules",
+    message: `"${name}" resolved again in the same Round; the book allows each Action once (already taken: ${list.join(", ")})` }];
+}
+
+/** A successful Oppose Defeats a Foe, who is removed from Combat (pg.293).
+ *
+ *  Two Foe Special Abilities say otherwise, and both are in the book's own stat
+ *  blocks, so both are allowed for here:
+ *    - Extremely Tough (Super Mutant Behemoth): "the first time a Behemoth is
+ *      Defeated, it takes an Action instead of being Defeated" — the app marks
+ *      that with a "Tough Used" buff, which the board shows.
+ *    - Meat Shield (Raider Boss, shot at range): a lower-Threat Raider dies in
+ *      the Boss's place, so a DIFFERENT foe leaves the board.
+ *  So what must hold is that somebody left the board, not that the target did.
+ *  Foes can also arrive mid-fight (Feral Ghouls bring friends), which is why
+ *  this counts each name rather than the size of the board. */
+function opposeDefeats(target, result, before, after) {
+  if (!target || !result || String(result.action) !== "Oppose") return [];
+  if (!bool(result.passed)) return [];
+  const count = (list, name) => list.filter((f) => f.name === name).length;
+  const names = new Set(before.map((f) => f.name));
+  const someoneLeft = [...names].some((n) => count(after, n) < count(before, n));
+  if (someoneLeft) return [];
+  const stillThere = after.find((f) => f.name === target.name);
+  const shruggedOff = stillThere && String(stillThere.buffs || "").includes("Tough Used");
+  if (shruggedOff) return [];
+  return [{ rule: "combat.threat", type: "rules",
+    message: `The Oppose on ${target.name} succeeded, but no Foe left the board and none is marked as having shrugged it off` }];
+}
+
+/** Loot each Defeated Foe once, and only once you are no longer In Danger
+ *  (pg.293): the summary should account for every foe the fight defeated. */
+function loot(end) {
+  if (!end) return [];
+  const defeated = num(end.defeated), spoils = num(end.spoils);
+  if (defeated === null || spoils === null) return [];
+  if (defeated === 0 && spoils > 0) {
+    return [{ rule: "combat.loot", type: "rules",
+      message: `The fight ended with no Foe Defeated but ${spoils} lot(s) of loot; only a Defeated Foe is looted` }];
+  }
+  // The number of ITEMS cannot be compared with the number of foes: one loot
+  // roll yields several items, and a Behemoth's "Shopping Cart" rolls loot
+  // twice. What the book does pin down is that loot comes from Defeated Foes.
+  return [];
+}
+
 /** Things that must always hold, from the vitals the header shows. */
 function vitals(v) {
   if (!v) return [];
@@ -193,4 +275,4 @@ function travel(before, after) {
   return [];
 }
 
-module.exports = { num, resolve, roll, vitals, travel, difficultyFrozen, oppose, stageOrder, travelAdjacent, ROLL_RULES, VITALS_RULES };
+module.exports = { num, resolve, roll, vitals, travel, difficultyFrozen, oppose, opposeDefeats, stageOrder, travelAdjacent, creation, oneAction, loot, ROLL_RULES, VITALS_RULES };

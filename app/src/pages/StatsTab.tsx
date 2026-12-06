@@ -106,7 +106,13 @@ export default function StatsTab() {
       {/* S.P.E.C.I.A.L. */}
       <div>
         <h3 className="border-b-2 border-[#14FF00] mb-2 font-bold tracking-widest text-lg">S.P.E.C.I.A.L.</h3>
-        <div className="grid grid-cols-7 text-center gap-1">
+        <div
+          className="grid grid-cols-7 text-center gap-1"
+          data-bot="special"
+          data-bot-s={special.S} data-bot-p={special.P} data-bot-e={special.E}
+          data-bot-c={special.C} data-bot-i={special.I} data-bot-a={special.A}
+          data-bot-l={special.L}
+        >
           {Object.entries(special).map(([key, val]) => (
             <div key={key} className="flex flex-col">
               <div className="font-bold border-b border-[#14FF00] opacity-80">{key}</div>

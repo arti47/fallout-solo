@@ -544,13 +544,47 @@ Two things worth remembering from doing it:
 Mutants for both new rules (`oppose-ignores-threat`, `difficulty-moves-after-the-roll`): **6/6
 caught**, each on its own rule.
 
-Still gaps (12): `create.special`, `create.luck-points`, `create.skills`, `test.ap-reroll`,
-`health.injury`, `health.endure`, `combat.threat`, `combat.loot`, `round.one-action`,
-`round.irradiated`, `quest.blocker`, `growth.perk`. Most need one tag each (the S.P.E.C.I.A.L.
-values, the Endure Difficulty, `data-bot-done` on an Action, damage dealt, the spoils list); two
-need a bot to go somewhere it currently does not (buy an AP re-roll; reach the Main Quest Blocker,
-which realistically needs seeded state); and proving the *wizard* enforces the creation rules needs
-a second setup flow that walks all seven stages by hand.
+**Second pass (22 → 27 checked, still 0 unexercised)** — five more rules, one tag each:
+`create.special` and `create.luck-points` (the S.P.E.C.I.A.L. block on the sheet now carries
+`data-bot="special"`), `round.one-action` (the header carries `data-bot-actions`), `combat.threat`
+and `combat.loot` (the end-of-fight summary carries `data-bot-defeated` / `data-bot-spoils`).
+
+Three of the five were written wrong first, and in every case **the app was right and the referee
+was wrong**:
+- **`combat.threat`** began as "a foe is Defeated when its Threat reaches 0". That rule is not in
+  the book. Page 293 says a *successful Oppose* Defeats the Foe — and two Foe Special Abilities
+  legitimately override even that: **Extremely Tough** ("the first time a Behemoth is Defeated, it
+  takes an Action instead") and **Meat Shield** (a lower-Threat Raider dies in the Boss's place).
+  The check now asks that *somebody* left the board, or that the target is marked as having
+  shrugged it off.
+- **`combat.loot`** compared loot *items* against foes Defeated. One loot roll yields several
+  items, and a Behemoth's "Shopping Cart" rolls loot twice. That arm is gone; what remains — loot
+  only comes from a Defeated Foe — is sound.
+- **`health.survive`** (an older rule) started failing once the bots fought differently. It
+  demanded HP above 0 after any survival, but the Miraculous Escape table's 19-20 result,
+  "This Is It…", *ends the story* — 0 HP is correct there, and the panel offers the Epilogue rather
+  than "Wake Up…". The check now applies only when the Dweller actually lived.
+
+Two bot faults found on the way: the bots tapped foes **by name**, and a name lookup takes the last
+match, so with two Scavvers on the board they attacked a different foe than the one they had
+reasoned about; and `round.one-action` read only the app's own list, so an app that *forgot* to
+record an Action would have passed — the bots now keep their own per-Round count as well.
+
+**The quick profile was too short to be a gate.** At 16 beats it never reached a fight, so every
+combat rule sat unexercised and every combat mutant came back "missed" meaning *never tried*. It is
+now 36 beats (~80 s) and exercises all 27 checked rules. It still cannot win an Oppose on its fixed
+seed — the one fight is a lone Deathclaw — so `combat.threat` and `combat.loot` have **no mutant**;
+deepening the profile, running two sessions and making the bots attack the weakest foe first all
+failed to change it. `npm run bots` exercises them (12 and 6 hits). *No mutant is better than one
+that reports a weak check when the truth is an unreached code path.*
+
+Still gaps (7): `create.skills`, `test.ap-reroll`, `health.injury`, `health.endure`,
+`round.irradiated`, `quest.blocker`, `growth.perk`. `health.endure` turned out **not** to be a
+one-tag job: the Endure test resolves into the combat log rather than a roll-result panel, so its
+dice are not on screen at all. Two need a bot to go somewhere it currently does not (buy an AP
+re-roll; reach the Main Quest Blocker, which realistically needs seeded state), and proving the
+*wizard* enforces the creation rules needs a second setup flow that walks all seven stages by
+hand.
 
 ```
 npx play-bots doctor     # setup, rules inventory, mutants, UX tasks

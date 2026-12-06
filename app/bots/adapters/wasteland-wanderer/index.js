@@ -23,7 +23,11 @@ module.exports = {
   blockRoutes: ["**/fonts.googleapis.com/**", "**/fonts.gstatic.com/**"],
   modes: MODES,
   quickModes: MODES,
-  quick: { sessions: 1, scenes: 2, beats: 8 },
+  // The quick profile is the CI gate AND what `play-bots mutate` plays, so it
+  // has to reach a fight: at 16 beats it never did, which left every combat
+  // rule unexercised and every combat mutant "missed" for want of ever being
+  // tried. 36 beats reaches combat reliably on the fixed seeds.
+  quick: { sessions: 1, scenes: 3, beats: 12 },
   full: { sessions: 3, scenes: 3, beats: 14 },
   modeLabel: () => "Solo (1 Vault Dweller)",
   seats: () => [{ role: "player", seat: 1 }],
@@ -37,6 +41,8 @@ module.exports = {
   // The core's names → this app's tags.
   screenMap: {
     "dialog-close": { css: "[data-bot=ack], [aria-label='Dismiss']" },
+    "nav-stats": { css: "nav a[href$='/stats']" },
+    "nav-round": { css: "nav a[href$='/round']" },
   },
 
   // What each play style leans towards in this game.
@@ -69,6 +75,18 @@ module.exports = {
         ? [{ message: `A new Dweller starts at Level ${v.level}; the book starts at 1` }] : []);
       await ctx.verify(p, "create.ap-start", Number(v.ap) !== 0
         ? [{ message: `A new Dweller starts with ${v.ap} AP; AP is earned in play and starts at 0` }] : []);
+
+      // The S.P.E.C.I.A.L. spread and the Luck Points it buys, from the sheet.
+      await ctx.screen.tap("nav-stats", { timeout: 800 }).catch(() => {});
+      const sp = await ctx.screen.read("special");
+      if (sp) {
+        const made = ref.creation(sp, v);
+        await ctx.verify(p, "create.special", made.special);
+        await ctx.verify(p, "create.luck-points", made.luck);
+      }
+      // Back to the Round tab, where play happens.
+      await ctx.screen.tap("nav-round", { timeout: 800 }).catch(() => {});
+      await F.wait(ctx, 400);
     });
   },
 

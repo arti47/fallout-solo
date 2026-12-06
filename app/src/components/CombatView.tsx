@@ -115,7 +115,9 @@ export default function CombatView({ onExit, initialAction = 'Oppose' }: CombatV
   // Pre-roll boost: Try Your Luck (AP re-roll is offered after the roll).
   const [tryLuck, setTryLuck] = useState(false);
   // End-of-fight summary.
-  const [endState, setEndState] = useState<{ kind: EndKind; toStage: 'action' | 'journal' } | null>(null);
+  const [endState, setEndState] = useState<
+    { kind: EndKind; toStage: 'action' | 'journal'; defeated: number; spoils: number } | null
+  >(null);
   const spoils = useRef<string[]>([]);
   const startInjuries = useRef(useGameState.getState().injuries.length);
   const startHp = useRef(hp);
@@ -377,11 +379,12 @@ export default function CombatView({ onExit, initialAction = 'Oppose' }: CombatV
       });
       addCombatLog(loot.log);
     });
+    const defeated = defeatedFoes.current.length;
     defeatedFoes.current = [];
     // Clear any prompt still on screen before the summary covers it (see above).
     setPendingDamage(null);
     setPendingComplication(null);
-    setEndState({ kind, toStage });
+    setEndState({ kind, toStage, defeated, spoils: spoils.current.length });
   };
 
   const showVictory = () => {
@@ -1140,7 +1143,14 @@ export default function CombatView({ onExit, initialAction = 'Oppose' }: CombatV
                 <div className="opacity-60">No loot recovered.</div>
               )}
             </div>
-            <button onClick={finishExit} data-bot="combat-finish" data-bot-kind={endState.kind} className="w-full border-2 border-[#14FF00] rounded-sm p-3 font-bold hover:bg-[#14FF00] hover:text-black animate-pulse">
+            <button
+              onClick={finishExit}
+              data-bot="combat-finish"
+              data-bot-kind={endState.kind}
+              data-bot-defeated={endState.defeated}
+              data-bot-spoils={endState.spoils}
+              className="w-full border-2 border-[#14FF00] rounded-sm p-3 font-bold hover:bg-[#14FF00] hover:text-black animate-pulse"
+            >
               Continue{endState.toStage === 'journal' ? ' → Journal' : ''}
             </button>
           </div>
