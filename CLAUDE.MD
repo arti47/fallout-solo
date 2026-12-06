@@ -521,6 +521,37 @@ collapsed by default, so only its one-line summary counts as explanation on scre
 - A quick run covers 17 of 41; a full campaign (127 actions, including a death) covers all 18
   checked rules.
 
+**Closing the gaps — first pass (18 → 22 checked, 0 unexercised)**
+Four rules needed no app change at all: the data was already tagged and nobody had written the
+check. `test.difficulty-frozen` (read the Difficulty the roll button offers, compare it with the
+one the result reports — the exact bug the bots found on day one, previously guarded only by a
+mutant), `round.stages`, `round.travel-adjacent` (squares already carry `data-bot-adjacent`) and
+`combat.oppose`.
+
+Two things worth remembering from doing it:
+- **`combat.oppose` needed one tag after all.** The Difficulty a bot can see is the final one,
+  after target buffs and Perks, so the first attempt stood down whenever the Dweller had any Perk —
+  and a campaign that levelled up before its first fight never exercised the rule at all (0 hits
+  while reporting "checked"). `CombatView` now also exposes `data-bot-basediff`, the Threat-derived
+  Difficulty before buffs and Perks, so the book's rule (pg.98) can be checked exactly: 29 hits.
+  **A check that stands down on a condition it cannot observe is not a check.**
+- **`round.stages` was written too strictly and failed a clean run.** It assumed a four-step cycle,
+  but the book's own flowchart (pg.120) branches at the Encounter: "ARE YOU IN DANGER?" sends you
+  to RESOLVE DANGER ACTIONS and from there **straight to JOURNAL**. So `encounter → journal` is the
+  danger branch, not a skipped stage. The check now encodes the branch. *The referee is written
+  from the book, so when it disagrees with the app, re-read the book before believing the referee.*
+
+Mutants for both new rules (`oppose-ignores-threat`, `difficulty-moves-after-the-roll`): **6/6
+caught**, each on its own rule.
+
+Still gaps (12): `create.special`, `create.luck-points`, `create.skills`, `test.ap-reroll`,
+`health.injury`, `health.endure`, `combat.threat`, `combat.loot`, `round.one-action`,
+`round.irradiated`, `quest.blocker`, `growth.perk`. Most need one tag each (the S.P.E.C.I.A.L.
+values, the Endure Difficulty, `data-bot-done` on an Action, damage dealt, the spoils list); two
+need a bot to go somewhere it currently does not (buy an AP re-roll; reach the Main Quest Blocker,
+which realistically needs seeded state); and proving the *wizard* enforces the creation rules needs
+a second setup flow that walks all seven stages by hand.
+
 ```
 npx play-bots doctor     # setup, rules inventory, mutants, UX tasks
 npx play-bots mutate     # prove the referee catches planted bugs

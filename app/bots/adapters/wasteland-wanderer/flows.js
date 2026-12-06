@@ -67,12 +67,16 @@ async function refereeRoll(ctx, bot, r) {
 /** Roll a Skill Test that is open on screen, then referee the result. */
 async function resolveTest(ctx, bot) {
   if (!(await ctx.screen.has("roll-go"))) return false;
+  const go = await ctx.screen.read("roll-go");          // the Difficulty you are about to face
   await ctx.need(bot, "roll-go", null, "Roll a Skill Test:");
   await ctx.screen.waitFor("roll-result", null, 2500);
   const r = await ctx.screen.read("roll-result");
   if (r) {
     ctx.log(bot, `rolled ${r.rolls} vs TN ${r.tn} (Difficulty ${r.difficulty}) → ${r.passed === "true" ? "passed" : "failed"}`);
     await refereeRoll(ctx, bot, r);
+    // The Difficulty the result reports must be the one the roll faced (pg.62).
+    await ctx.verify(bot, "test.difficulty-frozen",
+      ref.difficultyFrozen(go && go.difficulty, r.difficulty, r.action || "A test"));
   }
   await settleScreen(ctx, bot);
   return true;
@@ -173,6 +177,13 @@ async function fight(ctx, bot, maxTurns = 60) {
       await ctx.screen.tap("foe", { where: { name: target.name } });
       ctx.log(bot, `attacks ${target.name} (Threat ${target.threat})`);
       await wait(ctx, 700);
+      // That foe's Threat should be the Difficulty you just rolled against.
+      await ctx.screen.waitFor("roll-result", null, 2000);
+      const res = await ctx.screen.read("roll-result");
+      if (res && String(res.action) === "Oppose") {
+        const found = ref.oppose(target, res);
+        if (found) await ctx.verify(bot, "combat.oppose", found);
+      }
       continue;
     }
 
@@ -197,6 +208,12 @@ async function fight(ctx, bot, maxTurns = 60) {
 /** One beat of play: do what the Director says, then clear up after it. */
 async function beat(ctx, bot) {
   const before = await vitals(ctx);
+  // Remember the stage we are on, so the sequence can be checked for the
+  // book's Travel -> Encounter -> Action -> Journaling order.
+  if (before && before.stage) {
+    bot._stages = bot._stages || [];
+    if (bot._stages[bot._stages.length - 1] !== before.stage) bot._stages.push(before.stage);
+  }
 
   if (await survive(ctx, bot)) return "survived";
 
@@ -212,6 +229,8 @@ async function beat(ctx, bot) {
   }
 
   const kind = step.kind;
+  // Before travelling, note what the map said you could reach from here.
+  const offered = kind === "travel" ? await ctx.screen.all("square") : null;
   await ctx.need(bot, "next-step", null, `Do what the Director says (${kind}):`);
   ctx.log(bot, `Director: ${step.text}`);
   await wait(ctx, 500);
@@ -228,8 +247,14 @@ async function beat(ctx, bot) {
   if (kind === "travel") {
     const after = await vitals(ctx);
     await ctx.verify(bot, "round.travel-cost", ref.travel(before, after));
+    await ctx.verify(bot, "round.travel-adjacent", ref.travelAdjacent(offered, after && after.sector));
   }
   if (kind === "fight") { await fight(ctx, bot); }
+  const now = await vitals(ctx);
+  if (now && now.stage && bot._stages && bot._stages[bot._stages.length - 1] !== now.stage) {
+    bot._stages.push(now.stage);
+    await ctx.verify(bot, "round.stages", ref.stageOrder(bot._stages.slice(-2)));
+  }
   return kind;
 }
 

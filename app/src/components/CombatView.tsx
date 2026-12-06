@@ -72,6 +72,10 @@ interface PendingRoll {
   targetId: string | null;
   sol: CombatSolution;
   difficulty: number;
+  /** The Threat-derived Difficulty before target buffs and Perks, exposed to
+   *  the bots so they can check the book's rule (pg.98) without modelling
+   *  every modifier that may legitimately shift it. 0 for non-Oppose actions. */
+  baseDifficulty: number;
   rerolled: boolean;
 }
 
@@ -448,12 +452,14 @@ export default function CombatView({ onExit, initialAction = 'Oppose' }: CombatV
     const target = foes.find(f => f.id === targetId) ?? foes[0];
 
     let difficulty = 0;
+    let baseDifficulty = 0;          // before target buffs and Perks (for the bots' referee)
     const sol = action === 'Oppose' || action === 'Slaughter'
       ? WEAPON_SOLUTIONS[weaponIdx]
       : ACTION_SOLUTIONS[action][Math.min(solutionIdx, ACTION_SOLUTIONS[action].length - 1)];
 
     if (action === 'Oppose') {
       difficulty = target.currentThreat;
+      baseDifficulty = target.currentThreat;
       if (target.buffs.includes('In Cover') && isRangedSolution(sol)) {
         // Oppose modifier (pg.98): a target in cover is +1 Difficulty.
         difficulty += 1;
@@ -516,7 +522,7 @@ export default function CombatView({ onExit, initialAction = 'Oppose' }: CombatV
       special.L
     );
     setTryLuck(false);
-    setPendingRoll({ outcome, action, targetId, sol, difficulty, rerolled: false });
+    setPendingRoll({ outcome, action, targetId, sol, difficulty, baseDifficulty, rerolled: false });
     setPhase('reveal');
   };
 
@@ -1027,6 +1033,7 @@ export default function CombatView({ onExit, initialAction = 'Oppose' }: CombatV
               data-bot-passed={String(pendingRoll.outcome.passed)}
               data-bot-tryluck={String(pendingRoll.outcome.tryLuck)}
               data-bot-action={pendingRoll.action}
+              data-bot-basediff={pendingRoll.baseDifficulty}
             >{ACTION_META[pendingRoll.action].label} · diff {pendingRoll.difficulty} · {pendingRoll.sol.skill}</div>
             <div className="flex justify-center gap-3">
               {pendingRoll.outcome.rolls.map((r, i) => {
