@@ -512,9 +512,17 @@ collapsed by default, so only its one-line summary counts as explanation on scre
   and `npx play-bots mutate` proves the referee catches each: successes not counted, a Critical
   worth one instead of two, an off-by-one on the pass comparison, and a max-HP reading that ignores
   Rads. **4/4 caught, each on its own rule.**
-- The mutants patch minified output, so `find` strings are mangled locals (`a`, `r`, `o`). A build
-  that renames them makes a mutant **stale**, which `mutate` reports as a failure, not a pass —
-  re-read the bundle and re-pin the string rather than deleting the mutant.
+- The mutants patch minified output, so a `find` has to match what the minifier emits. **This bit
+  once already**: `difficulty-moves-after-the-roll` was pinned to the local `$e`, an unrelated
+  `CombatView` edit shifted it to `Qe`, and the mutant silently stopped testing anything until the
+  next run reported it stale. Wherever an anchor exists that minification KEEPS — a string literal
+  like `"data-bot-hpmax"`, or a property name in an object literal like `baseDifficulty:` — pin
+  that and **prefix** the value (`"x":` → `"x":1+`) instead of naming the mangled local after it.
+  Four of the six are anchored that way now.
+- The two that break arithmetic inside `runSkillTest` have no literal near them, so they still pin
+  mangled names and will go stale when a build reassigns those. `mutate` reports a stale mutant as
+  a failure rather than a pass, which is the point: re-read the bundle and re-pin it, never delete
+  it. A stale mutant is a check that has quietly stopped checking.
 - Only rules a short run reliably reaches are planted. Breaking the Natural-20 Complication, the AP
   cap or the no-Supplies travel cost would be "missed" for want of ever being tried, which reads as
   a weak check when it is really an unexercised one. Those stay described in `rules.js` instead.
