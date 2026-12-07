@@ -578,6 +578,23 @@ deepening the profile, running two sessions and making the bots attack the weake
 failed to change it. `npm run bots` exercises them (12 and 6 hits). *No mutant is better than one
 that reports a weak check when the truth is an unreached code path.*
 
+**Two leftovers cleared afterwards**
+- **Creation skipped a heading level.** The page is an `h1` and all seven Stage components went
+  straight to `h3`. Now `h2`, so the UX bots' accessibility findings are **zero** (they were 7).
+  These were missed the first time because they live in `pages/creation/`, away from the tab that
+  was being fixed.
+- **The end-of-fight summary read refs during render** (`startHp.current`, `startInjuries.current`,
+  `spoils.current`, plus a live `useGameState.getState()`). Benign in practice — the panel only
+  renders once `endState` is set — but a ref read does not trigger a re-render, so the tally could
+  go stale. All four are resolved once in `finishCombat` and carried in `endState` now.
+  **Lint: 21 → 14 problems**, below where this session started.
+
+What is left in the lint baseline is noise, and was checked rather than assumed: the two
+`Math.random` "during render" errors are false positives (`RoundTab`'s is inside a `useEffect`, with
+a comment saying why; `LevelUpModal`'s is a click handler), and the rest are six `any`, one unused
+assignment, one `exhaustive-deps` warning and two deliberate `setState`-in-effect calls for the
+dice pacing.
+
 Still gaps (7): `create.skills`, `test.ap-reroll`, `health.injury`, `health.endure`,
 `round.irradiated`, `quest.blocker`, `growth.perk`. `health.endure` turned out **not** to be a
 one-tag job: the Endure test resolves into the combat log rather than a roll-result panel, so its

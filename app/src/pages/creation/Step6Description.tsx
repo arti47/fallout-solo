@@ -34,7 +34,7 @@ export default function Step6Description() {
 
   return (
     <div className="space-y-4">
-      <h3 className="text-xl border-b border-[#14FF00] pb-1">Stage 6: Description</h3>
+      <h2 className="text-xl border-b border-[#14FF00] pb-1">Stage 6: Description</h2>
       <p className="opacity-80">Finalize your character's identity before stepping into the Wasteland.</p>
 
       <button 

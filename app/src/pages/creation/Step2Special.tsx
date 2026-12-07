@@ -65,7 +65,7 @@ export default function Step2Special({ onComplete }: { onComplete?: () => void }
 
   return (
     <div className="space-y-4">
-      <h3 className="text-xl border-b border-[#14FF00] pb-1">Stage 2: S.P.E.C.I.A.L.</h3>
+      <h2 className="text-xl border-b border-[#14FF00] pb-1">Stage 2: S.P.E.C.I.A.L.</h2>
       <p className="opacity-80">Allocate your 12 points across the 7 attributes. Each starts at 4 and can go up to 10.</p>
 
       <div className="flex gap-2">
