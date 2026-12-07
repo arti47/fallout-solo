@@ -60,7 +60,7 @@ export default function Step5Equipment({ onComplete }: { onComplete?: () => void
 
   return (
     <div className="space-y-4">
-      <h3 className="text-xl border-b border-[#14FF00] pb-1">Stage 5: Equipment</h3>
+      <h2 className="text-xl border-b border-[#14FF00] pb-1">Stage 5: Equipment</h2>
       <p className="opacity-80 normal-case">
         Choose <span className="font-bold text-white">two</span> skills with Rank 3 or higher.
         You receive the equipment tied to each, plus 2 Supplies when you finish.

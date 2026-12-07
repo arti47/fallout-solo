@@ -33,7 +33,7 @@ export default function Step7Quest() {
 
   return (
     <div className="space-y-4">
-      <h3 className="text-xl border-b border-[#14FF00] pb-1">Stage 7: Main Quest</h3>
+      <h2 className="text-xl border-b border-[#14FF00] pb-1">Stage 7: Main Quest</h2>
       <p className="opacity-80 normal-case">
         Generate your Goal, the Blocker standing in your way, and the Blocker Location
         on the outer edge of your map.

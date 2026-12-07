@@ -23,7 +23,7 @@ export default function Step4Vitals({ onComplete }: { onComplete?: () => void })
 
   return (
     <div className="space-y-4">
-      <h3 className="text-xl border-b border-[#14FF00] pb-1">Stage 4: Health & Luck</h3>
+      <h2 className="text-xl border-b border-[#14FF00] pb-1">Stage 4: Health & Luck</h2>
       <p className="opacity-80">Your vitals are calculated automatically from your S.P.E.C.I.A.L. attributes.</p>
 
       <div className="grid grid-cols-3 gap-4 mt-8">

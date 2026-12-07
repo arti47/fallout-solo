@@ -97,7 +97,7 @@ export default function Step3Skills({ onComplete }: { onComplete?: () => void })
 
   return (
     <div className="space-y-4">
-      <h3 className="text-xl border-b border-[#14FF00] pb-1">Stage 3: Skills</h3>
+      <h2 className="text-xl border-b border-[#14FF00] pb-1">Stage 3: Skills</h2>
 
       {/* Path selection */}
       <div className="flex gap-2">
