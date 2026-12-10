@@ -503,22 +503,25 @@ collapsed by default, so only its one-line summary counts as explanation on scre
   reopens it rather than stalling.
 
 **Rules coverage and mutants** (the two checks v1.3.1 added, now satisfied — `doctor` is all green)
-- `rules.js` is the **rules inventory**: 41 rules written from the rulebook, not from the referee —
-  18 `checked`, 7 `manual` (the book leaves them to the player, or they are flavour) and 16 `gap`,
-  each gap saying what is missing. Every referee check reports through `ctx.verify(bot, ruleId, …)`,
-  so a run now says **"18 of 41 rules checked (44%)"** instead of just "clean", and names any
-  checked rule that never fired — a rule nothing exercised is not evidence.
-- `mutants.js` plants four bugs in the bundle *as it is served* (the files on disk are untouched)
-  and `npx play-bots mutate` proves the referee catches each: successes not counted, a Critical
-  worth one instead of two, an off-by-one on the pass comparison, and a max-HP reading that ignores
-  Rads. **4/4 caught, each on its own rule.**
+- `rules.js` is the **rules inventory**: 41 rules written from the rulebook, not from the referee.
+  It started at 18 `checked`, 7 `manual` (the book leaves them to the player, or they are flavour)
+  and 16 `gap`, each gap saying what was missing; it now stands at **34 `checked`, 7 `manual`, 0
+  `gap`**, closed over the four passes written up below. Every referee check reports through
+  `ctx.verify(bot, ruleId, …)`, so a run says **"34 of 41 rules checked (83%)"** instead of just
+  "clean", and names any checked rule that never fired — a rule nothing exercised is not evidence.
+- `mutants.js` plants bugs in the bundle *as it is served* (the files on disk are untouched) and
+  `npx play-bots mutate` proves the referee catches each. It began with four — successes not
+  counted, a Critical worth one instead of two, an off-by-one on the pass comparison, a max-HP
+  reading that ignores Rads — and now holds **13, each on its own rule**.
 - The mutants patch minified output, so a `find` has to match what the minifier emits. **This bit
   once already**: `difficulty-moves-after-the-roll` was pinned to the local `$e`, an unrelated
   `CombatView` edit shifted it to `Qe`, and the mutant silently stopped testing anything until the
   next run reported it stale. Wherever an anchor exists that minification KEEPS — a string literal
   like `"data-bot-hpmax"`, or a property name in an object literal like `baseDifficulty:` — pin
   that and **prefix** the value (`"x":` → `"x":1+`) instead of naming the mangled local after it.
-  Four of the six are anchored that way now.
+  Nine of the thirteen are anchored that way now, and two better still — `attribute))if((` and
+  `indexOf(Math.max(` are made entirely of source property names and syntax, with no mangled
+  local in them at all.
 - The two that break arithmetic inside `runSkillTest` have no literal near them, so they still pin
   mangled names and will go stale when a build reassigns those. `mutate` reports a stale mutant as
   a failure rather than a pass, which is the point: re-read the bundle and re-pin it, never delete
@@ -526,8 +529,9 @@ collapsed by default, so only its one-line summary counts as explanation on scre
 - Only rules a short run reliably reaches are planted. Breaking the Natural-20 Complication, the AP
   cap or the no-Supplies travel cost would be "missed" for want of ever being tried, which reads as
   a weak check when it is really an unexercised one. Those stay described in `rules.js` instead.
-- A quick run covers 17 of 41; a full campaign (127 actions, including a death) covers all 18
-  checked rules.
+- A quick run now covers all 34 checked rules, because `finish` seeds the three branches the dice
+  almost never deal (see the fourth pass below). A full campaign covers the same set, minus whatever
+  its own seed never reached.
 
 **Closing the gaps — first pass (18 → 22 checked, 0 unexercised)**
 Four rules needed no app change at all: the data was already tagged and nobody had written the
@@ -639,13 +643,101 @@ Injury is dropped on the floor rather than recorded, it is caught.
   `dead-end` fail of the same kind already fixed twice. Reverted, and `jargon` is accepted in
   `ux.accept` with that measurement recorded. **Ease is now 100/100 with 4 warnings.**
 
-Still gaps (4): `test.ap-reroll` and `quest.blocker` need a bot to go somewhere it currently does
-not (buy an AP re-roll; reach the Main Quest Blocker, which realistically needs seeded state).
-`health.endure` is not a one-tag job: the Endure test resolves into the combat log rather than a
-roll-result panel, so its dice are not on screen at all. `growth.perk` needs the referee to hold
-its own copy of all 41 Perks' Requirements, and the rulebook's Perk table is OCR-mangled in
-`Data/7.md` — transcribing it would produce a referee LESS reliable than the app it checks, and
-reading the app's own `perks.ts` would make the check circular.
+**Fourth pass (30 → 34 checked, 0 gaps, nothing idle)**
+The last four gaps are closed, and each needed the app to show something it had been keeping to
+itself:
+- **`test.ap-reroll`** — the re-roll button is tagged in both the Round and combat paths, and the
+  result carries `data-bot-wasrolls`, so the check is exact: one die changed, it was the worst one,
+  and the AP moved by one. The AP had to be checked as **bounds**, not `-1`: the Round path grants
+  earned AP immediately and combat grants it on Continue, so the reading either side of a re-roll
+  legitimately differs by more than the cost.
+- **`health.endure`** — the Endure test resolved into the combat log, so **the player could not see
+  its dice either**. It now renders a result panel like every other test.
+- **`growth.perk`** — the picker tags each row with the Requirement it displays and whether it is
+  offered, and the check proves the app enforces what it tells the player. No referee copy of the
+  Perk table: the book's list OCRs inconsistently in `Data/7.md` (`AGL` for `AGI`, `LUC` for `LCK`,
+  only 31 of 41 entries parse), so a transcription would be LESS reliable than the app it checks,
+  and reading `perks.ts` would make the check circular.
+- **`quest.blocker`** — `rollClearBlocker` now returns its `die` and `total`, and the referee holds
+  its own copy of the 11-band CLEAR BLOCKER table from the book (the `fi` ligature has to be
+  normalised to get "Sacrifice" out of the PDF text).
+
+**Rules the dice almost never deal: seeded scenarios.** Three rules came back "checked but not
+exercised" on run after run — `round.irradiated` needs a Safe Action on a square carrying the
+Irradiated Truth, `quest.blocker` needs the Dweller standing on the Blocker Location, and
+`health.injury` / `health.survive` need the Dweller to actually go down. **Five consecutive
+campaigns played the first two zero times.** A check that never runs is no better than a gap, so
+`finish` now seeds the save and plays those branches on purpose (`scenarios` in `flows.js`). Three
+rules about it:
+- It runs **last**, after organic play, so it cannot colour the campaign's own coverage or findings.
+- Each patch writes only state the game itself could have produced — Truths are rolled per square, a
+  Dweller walks to the Blocker, a rested Dweller is at full HP. The "Unknown Location" quest has no
+  Blocker Location at all, and the seed resolves it the way the book does (replace the Blocker with
+  a fresh roll, then generate a Location, pg.149) rather than inventing a state the app cannot hold.
+- The brink scenario does not fake a wound: it sets 1 HP and no Supplies and lets **the app** deal
+  the damage, because travelling without Supplies costs 2 HP. That is the same non-combat path whose
+  missing Injury was a real bug earlier this session.
+- The save is restored by navigating to the **entry**, not by reloading: the harness' static server
+  answers a deep SPA path like `/round` with a literal 404 and never serves the app's own
+  `404.html` fallback.
+
+**`initScript` runs on every navigation, not once.** The adapter cleared `localStorage` there to
+make each run reproducible from its seed. The first scenario therefore wiped the save it had just
+written, and reported "the save did not restore" — correctly, and for a reason that had nothing to
+do with the scenario. It now clears only on the first page load, guarded by a `sessionStorage` flag;
+the browser context is fresh per run, so the flag is too. **A setup hook that is re-injected is not
+a setup hook.**
+
+**The Clear Blocker roll was invisible — to the bots and to the player.** The branch was being
+reached and still never checked. At Level 1–2 a d20 + Level almost always lands in 1–20, which is
+"New Blocker", and that path showed an alert and set no outcome card — so the roll it was based on
+appeared nowhere. Both paths now record the roll, the alert names the numbers, and the outcome card
+shows them. *A branch reached is not a branch observed.*
+
+**A stale cache that failed a correct app.** `growth.perk` reported "Adrenaline Rush is offered as
+takeable, but its own stated Requirement is not met (STR 7 < 8)". The app was right. The referee
+read the sheet's S.P.E.C.I.A.L. **once, at setup** — the Perk picker covers the character sheet, so
+it cannot be read while the picker is open — and a Perk pay-off can raise an Attribute, so by the
+time a later Level Up came round the cached reading was a campaign out of date. The picker now tags
+each row with the attributes and Level **that very decision was made against**, so there is nothing
+to go stale and no second read. **Tag the inputs to a decision, not just its output.**
+
+**Two checks that were wrong about the book.** A random-seed campaign failed twice, and both were
+the referee's fault:
+- `combat.oppose` said flatly that "buffs can only raise an Oppose Difficulty". They do, but the
+  book lowers Difficulties in plenty of other named ways — the Finesse (pg.154) and Awareness Perks,
+  the Armor Piercing and Shredding weapon mods (pg.168), the Moment of Silence Combat State.
+- `health.endure` said the Difficulty must equal the Damage Suffered. The Damage is where it
+  *starts*: Dodger (pg.154), Moving Target and the Padded / Rubber lined / Asbestos lining / Hazard
+  coating armour mods each take a point off.
+
+The app models `Awareness`, `Animal Friend`, `Moving Target` and Moment of Silence, so the first
+Dweller to roll up Awareness failed a correct app. The fix is not to loosen the checks: the app now
+**names every −1 it applied** in `data-bot-diffmods`, and each check allows the Difficulty to drop
+one point per named modifier and not a point further — an unexplained drop is still a bug. Replaying
+the same seed (`--base 725972437`) gives the same 139 actions, FAIL → clean.
+
+**A 19th real bug: Life Giver handed out HP the Dweller could not hold.** A random-seed campaign
+flagged `HP 4 is above the maximum 1` six times, right after a Level Up. `addPerk` applied Life
+Giver's +3 as `hp: state.hp + bonusMaxHp` — unclamped, and blind to Rads. Every other writer of
+`hp` in the store clamps to `Math.max(1, maxHp - rads)`; this one did not. Once Rads meet or exceed
+max HP that maximum is floored at 1, so a Dweller on 1 HP out of 1 took the full +3 and ended on
+**4 HP out of 1**. Now clamped like the rest.
+
+Worth noting how long that took to find: the invariant said only *"HP 4 is above the maximum 1"*,
+which sent me through every writer of `hp` and `maxHp` in the store before the arithmetic (1 + 3 = 4,
+maximum floored at 1) gave it away. The message now names the maximum's two ingredients and the
+Level and Round — **an invariant that reports a violation without its inputs makes you re-derive
+the state it already had.**
+
+**Four more mutants (9 → 13).** `test.ap-reroll` re-rolls the best die instead of the worst,
+`growth.perk` treats every attribute Requirement as met while the row still displays it,
+`health.endure` misreports the Damage, and `quest.blocker` misreports the d20. Two of them are
+anchored on `indexOf(Math.max(` and `attribute))if((` — made entirely of source property names and
+syntax, with no mangled local in them at all, which is the sturdiest anchor yet found.
+The Endure mutant shifts the Damage **down**, not up: the Difficulty is allowed to sit below the
+Damage when a modifier is named, so an upward shift would be masked whenever the Dweller happens to
+own Moving Target. *Check which way a mutant has to push before trusting that it bites.*
 
 ```
 npx play-bots doctor     # setup, rules inventory, mutants, UX tasks

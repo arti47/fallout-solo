@@ -88,12 +88,17 @@ function difficultyFrozen(before, after, what) {
 
 /** An Oppose test's Difficulty is the foe's Threat (pg.98).
  *  Buffs on the target only ever ADD to it — In Cover +1 against a ranged
- *  attack, Burrowed +2 unless you use Explosives, Invisible +2 — and nothing in
- *  the book subtracts, so with no Perks in play the Difficulty can never be
- *  under the Threat, and with an unbuffed foe it must equal it exactly.
- *  `hasPerks` is passed because Perks (Animal Friend, Awareness…) legitimately
- *  shift it and are not readable from the screen; once the Dweller has one this
- *  check stands down rather than guess. */
+ *  attack, Burrowed +2 unless you use Explosives, Invisible +2 — and none of
+ *  the target's own buffs ever subtracts.
+ *
+ *  Reductions elsewhere are real and in the book, though: the Perks Finesse
+ *  (pg.154) and Awareness, the Armor Piercing and Shredding weapon mods
+ *  (pg.168) and the Moment of Silence Combat State all lower a Difficulty by 1.
+ *  An earlier version of this check said flatly that "buffs can only raise an
+ *  Oppose Difficulty" and failed a correct app the first time a Dweller rolled
+ *  up Awareness. The app now NAMES each -1 it applied in `data-bot-diffmods`,
+ *  so the rule can be checked exactly: the Difficulty may drop by one per
+ *  named modifier and not a point further, and an unexplained drop is a bug. */
 function oppose(foe, result) {
   const threat = num(foe && foe.threat);
   const base = num(result && result.basediff), d = num(result && result.difficulty);
@@ -106,14 +111,15 @@ function oppose(foe, result) {
     out.push({ rule: "combat.oppose", type: "rules",
       message: `${where}: the Oppose test started at Difficulty ${base}, but the book makes it the foe's Threat (${threat})` });
   }
-  // Buffs (cover, burrowed, cloaked) only ever add, and Perks that reduce it
-  // are the player's own doing, so the only thing that cannot happen is the
-  // Difficulty falling below the Threat with an unbuffed target and no Perk
-  // in play — which the base check above already pins down. What is left to
-  // say is that nothing silently rewrote it downwards for a buffed foe.
-  if (d !== null && buffs.length && d < base) {
+  // Downwards is allowed only as far as the app can account for: one point per
+  // modifier it named. Upwards is the target's buffs, which are its own rule.
+  const mods = String((result && result.diffmods) || "").split("|").map((x) => x.trim()).filter(Boolean);
+  if (d !== null && d < base - mods.length) {
     out.push({ rule: "combat.oppose", type: "rules",
-      message: `${where}: buffs can only raise an Oppose Difficulty, but it went from ${base} to ${d}` });
+      message: `${where}: the Oppose Difficulty fell from ${base} to ${d}, ` +
+        (mods.length
+          ? `further than the ${mods.length} modifier(s) in play account for (${mods.join("; ")})`
+          : `and nothing was named that may lower it`) });
   }
   return out;
 }
@@ -281,6 +287,148 @@ function irradiatedAction(before, after) {
     message: `A Safe Action completed on an irradiated square, but Rads stayed at ${r1}; the book charges 1` }];
 }
 
+/** Spending 1 AP re-rolls ONE die; it cannot be re-rolled again and you must
+ *  accept the second result (pg.146). The Test itself does not change, so the
+ *  Target Number and the Difficulty must survive it, and exactly one die —
+ *  the worst — may differ. */
+function reroll(was, now, apBefore, apAfter) {
+  const before = list(was), after = list(now && now.rolls);
+  if (!before.length || !after.length) return [];
+  const out = [];
+  if (before.length !== after.length) {
+    out.push({ rule: "test.ap-reroll", type: "rules",
+      message: `A re-roll changed the number of dice, ${before.length} to ${after.length}` });
+    return out;
+  }
+  // Exactly one die may differ, and it must be the one that was worst.
+  const changed = before.map((d, i) => (d === after[i] ? -1 : i)).filter((i) => i >= 0);
+  if (changed.length > 1) {
+    out.push({ rule: "test.ap-reroll", type: "rules",
+      message: `A re-roll changed ${changed.length} dice (${before.join(", ")} → ${after.join(", ")}); 1 AP re-rolls one` });
+  } else if (changed.length === 1) {
+    const worst = before.indexOf(Math.max(...before));
+    if (changed[0] !== worst) {
+      out.push({ rule: "test.ap-reroll", type: "rules",
+        message: `A re-roll replaced ${before[changed[0]]} but the worst die was ${before[worst]} (${before.join(", ")} → ${after.join(", ")})` });
+    }
+  }
+  // The spend is 1 AP — but passing with more Successes than the Difficulty
+  // asks for GAINS one back (pg.146), and the two paths bank that at different
+  // moments: the Round resolver applies the outcome immediately, while combat
+  // waits until the roll is applied on Continue. So the exact figure depends on
+  // when you look, and only the bounds hold whenever you look: a re-roll can
+  // never ADD AP on the spot, and can never cost more than the one it spends.
+  const a0 = num(apBefore), a1 = num(apAfter);
+  if (a0 !== null && a1 !== null) {
+    if (a1 > a0) {
+      out.push({ rule: "test.ap-reroll", type: "rules",
+        message: `A re-roll raised AP from ${a0} to ${a1}; it costs 1 and can at best earn that 1 back` });
+    } else if (a1 < a0 - 1) {
+      out.push({ rule: "test.ap-reroll", type: "rules",
+        message: `A re-roll took AP from ${a0} to ${a1}; it costs exactly 1` });
+    }
+  }
+  return out;
+}
+
+/** Endure is a Reaction triggered by Suffering Damage, and "the Difficulty of
+ *  this Test is equal to the Damage Suffered" (pg.126).
+ *
+ *  The book then names several things that lower it by 1: the Dodger Perk
+ *  (pg.154), Moving Target, and the Padded / Rubber lined / Asbestos lining /
+ *  Hazard coating armour mods (pg.168-169). So the Damage is where the
+ *  Difficulty STARTS, not where it must stay, and the app names each -1 it
+ *  applied in `data-bot-diffmods`. The Difficulty may therefore sit one point
+ *  below the Damage per named modifier, never lower and never higher, and the
+ *  dice themselves are refereed like any other 2d20 test. */
+function endure(e) {
+  if (!e) return [];
+  const out = [];
+  const dmg = num(e.damage), diff = num(e.difficulty);
+  const mods = String(e.diffmods || "").split("|").map((x) => x.trim()).filter(Boolean);
+  if (dmg !== null && diff !== null && diff > dmg) {
+    out.push({ rule: "health.endure", type: "rules",
+      message: `Enduring ${dmg} Damage was rolled at Difficulty ${diff}; the book sets it to the Damage Suffered` });
+  }
+  if (dmg !== null && diff !== null && diff < dmg - mods.length) {
+    out.push({ rule: "health.endure", type: "rules",
+      message: `Enduring ${dmg} Damage was rolled at Difficulty ${diff}, easier than the ` +
+        (mods.length ? `${mods.length} modifier(s) in play allow (${mods.join("; ")})`
+                     : `Damage Suffered, with nothing named that may lower it`) });
+  }
+  // The same re-derivation every other test gets.
+  for (const f of roll(e)) out.push({ ...f, rule: "health.endure" });
+  return out;
+}
+
+/** A Perk may only be taken when its Requirements and its Rank cap allow it
+ *  (pg.150-157).
+ *
+ *  The referee reads the Requirement the SCREEN states for each Perk and
+ *  checks it against the S.P.E.C.I.A.L. and Level the sheet shows — so this
+ *  proves the app ENFORCES what it tells the player, which is the bug class
+ *  that matters in play. Whether the displayed table matches the rulebook is a
+ *  separate question, answered by the Chapter 7 data audit, not by this.
+ *  (A referee copy of the table was attempted and abandoned: the book's Perk
+ *  list is OCR'd inconsistently — AGL for AGI, LUC for LCK — and only 31 of 41
+ *  entries parse, so a transcribed table would fail a correct app.) */
+const ATTR_WORD = { STR: "s", PER: "p", END: "e", CHA: "c", INT: "i", AGI: "a", AGL: "a", LCK: "l", LUC: "l" };
+function perkOffer(perk, sheet, level) {
+  if (!perk) return [];
+  // Prefer the attributes the picker tagged on the row itself: they are the
+  // ones this very decision was made against. The character sheet is read once
+  // at setup because the picker covers it, and a Perk pay-off can raise an
+  // Attribute mid-campaign, so that reading goes stale and fails a correct app.
+  const own = ["s", "p", "e", "c", "i", "a", "l"].some((k) => perk[k] !== undefined);
+  const sp = own ? perk : sheet;
+  if (!sp) return [];
+  const req = String(perk.req || "").trim();
+  if (!req || req === "None") return [];
+  const lvl = num(perk.level !== undefined ? perk.level : level);
+  const unmet = [];
+  for (const m of req.matchAll(/([A-Z]{3})\s*(\d+)/g)) {
+    const key = ATTR_WORD[m[1]];
+    const have = key ? num(sp[key]) : null;
+    if (have !== null && have < Number(m[2])) unmet.push(`${m[1]} ${have} < ${m[2]}`);
+  }
+  const lm = req.match(/Level\s*(\d+)/i);
+  if (lm && lvl !== null && lvl < Number(lm[1])) unmet.push(`Level ${lvl} < ${lm[1]}`);
+  if (!unmet.length) return [];
+  if (String(perk.available) !== "true") return [];        // correctly withheld
+  return [{ rule: "growth.perk", type: "rules",
+    message: `"${perk.name}" is offered as takeable, but its own stated Requirement is not met (${unmet.join(", ")}; the screen says "${req}")` }];
+}
+
+/** Clearing the Main Quest Blocker is d20 + your Level on the CLEAR BLOCKER
+ *  table (pg.151). Transcribed from the book, not from the app's questTables —
+ *  the table OCRs cleanly once the "fi" ligature is normalised. */
+const CLEAR_BLOCKER = [
+  [1, 20, "New Blocker"], [21, 23, "Failure"], [24, 26, "Sacrifice"],
+  [27, 29, "Guilt"], [30, 32, "Change"], [33, 35, "Unforeseen Consequences"],
+  [36, 38, "Pyrrhic Victory"], [39, 41, "Broken Bonds"], [42, 44, "Redemption"],
+  [45, 47, "Reunion"], [48, 50, "Unexpected Reward"],
+];
+function clearBlocker(res, level) {
+  if (!res) return [];
+  const die = num(res.die), total = num(res.total), lvl = num(level);
+  if (die === null || total === null) return [];
+  const out = [];
+  if (die < 1 || die > 20) {
+    out.push({ rule: "quest.blocker", type: "rules", message: `Clear Blocker rolled a d20 of ${die}` });
+  }
+  if (lvl !== null && total !== die + lvl) {
+    out.push({ rule: "quest.blocker", type: "rules",
+      message: `Clear Blocker totalled ${total} from a ${die} at Level ${lvl}; the book adds your Level (${die + lvl})` });
+  }
+  const band = CLEAR_BLOCKER.find(([lo, hi]) => total >= lo && total <= hi);
+  const want = band ? band[2] : CLEAR_BLOCKER[CLEAR_BLOCKER.length - 1][2];
+  if (String(res.name) !== want) {
+    out.push({ rule: "quest.blocker", type: "rules",
+      message: `Clear Blocker totalled ${total} and gave "${res.name}"; the table's ${total} band is "${want}"` });
+  }
+  return out;
+}
+
 /** Things that must always hold, from the vitals the header shows. */
 function vitals(v) {
   if (!v) return [];
@@ -288,7 +436,12 @@ function vitals(v) {
   const ap = num(v.ap), apmax = num(v.apmax), lp = num(v.lp), lpmax = num(v.lpmax);
   const out = [];
   if (hp !== null && hp < 0) out.push({ rule: "health.hp-bounds", message: `HP is negative (${hp})` });
-  if (hp !== null && hpmax !== null && hp > hpmax) out.push({ rule: "health.hp-bounds", message: `HP ${hp} is above the maximum ${hpmax}` });
+  if (hp !== null && hpmax !== null && hp > hpmax) {
+    // Say where the maximum came from: "above the maximum 1" on its own sent me
+    // hunting through every writer of hp and maxHp for an hour.
+    out.push({ rule: "health.hp-bounds",
+      message: `HP ${hp} is above the maximum ${hpmax} (${maxhp} max HP minus ${rads} Rads), at Level ${v.level}, Round ${v.round}` });
+  }
   // Radiation Damage reduces maximum HP (pg.96).
   if (maxhp !== null && rads !== null && hpmax !== null && hpmax !== Math.max(1, maxhp - rads)) {
     out.push({ rule: "health.rads", message: `Max HP shows ${hpmax}, but ${maxhp} max minus ${rads} Rads is ${Math.max(1, maxhp - rads)}` });
@@ -318,4 +471,4 @@ function travel(before, after) {
   return [];
 }
 
-module.exports = { num, resolve, roll, vitals, travel, difficultyFrozen, oppose, opposeDefeats, stageOrder, travelAdjacent, creation, skills, injuryTaken, irradiatedAction, oneAction, loot, ROLL_RULES, VITALS_RULES };
+module.exports = { num, resolve, roll, vitals, travel, difficultyFrozen, oppose, opposeDefeats, stageOrder, travelAdjacent, creation, skills, reroll, endure, perkOffer, clearBlocker, injuryTaken, irradiatedAction, oneAction, loot, ROLL_RULES, VITALS_RULES };

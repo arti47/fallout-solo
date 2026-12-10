@@ -117,6 +117,9 @@ function ActionResolver({ action, onDone, onFoes }: { action: GameAction; onDone
   const [tryLuck, setTryLuck] = useState(false);
   const [outcome, setOutcome] = useState<TestOutcome | null>(null);
   const [rerolled, setRerolled] = useState(false);
+  /** The dice before an AP re-roll, so the bots can check one — the worst —
+   *  was replaced and the Test itself held (pg.146). */
+  const [beforeReroll, setBeforeReroll] = useState<number[]>([]);
   const [bonusNotes, setBonusNotes] = useState<string[]>([]);
   const [claimedExtras, setClaimedExtras] = useState<number[]>([]);
   // Trade: the trader's stock (3 loot rolls, no caps results — pg.134).
@@ -540,6 +543,7 @@ function ActionResolver({ action, onDone, onFoes }: { action: GameAction; onDone
   const handleReroll = () => {
     if (!outcome || rerolled || ap < 1) return;
     updateAp(-1);
+    setBeforeReroll([...outcome.rolls]);
     const next = rerollWorstDie(outcome, difficulty);
     setRerolled(true);
     setOutcome(next);
@@ -635,6 +639,8 @@ function ActionResolver({ action, onDone, onFoes }: { action: GameAction; onDone
           className={`text-2xl font-bold text-center ${outcome.passed ? 'text-[#14FF00]' : 'text-red-500'}`}
           data-bot="roll-result"
           data-bot-rolls={outcome.rolls.join(',')}
+          data-bot-rerolled={String(rerolled)}
+          data-bot-wasrolls={beforeReroll.join(',')}
           data-bot-tn={outcome.targetNumber}
           data-bot-crit={outcome.critThreshold}
           data-bot-difficulty={difficulty}
@@ -652,7 +658,7 @@ function ActionResolver({ action, onDone, onFoes }: { action: GameAction; onDone
         </div>
 
         {!rerolled && !outcome.passed && ap >= 1 && (
-          <button onClick={handleReroll} className="w-full border border-amber-400 text-amber-400 p-2 text-sm hover:bg-amber-400 hover:text-black">
+          <button onClick={handleReroll} data-bot="reroll" data-bot-rolls={outcome.rolls.join(',')} className="w-full border border-amber-400 text-amber-400 p-2 text-sm hover:bg-amber-400 hover:text-black">
             Spend 1 AP: Re-roll worst die
           </button>
         )}
@@ -1036,7 +1042,11 @@ export default function RoundTab() {
   /** Which ending's Epilogue is open (null = not ending the story). */
   const [epilogueKind, setEpilogueKind] = useState<EpilogueKind | null>(null);
   /** A Clear Blocker result of 21+ — the player must choose how it resolves. */
-  const [blockerOutcome, setBlockerOutcome] = useState<{ name: string; effect: string; forcedWin: boolean } | null>(null);
+  const [blockerOutcome, setBlockerOutcome] = useState<{ name: string; effect: string; forcedWin: boolean; die?: number; total?: number } | null>(null);
+  // The Clear Blocker roll itself (pg.151), kept apart from the outcome card:
+  // on a "New Blocker" result there is no card, so neither the player nor a
+  // checker could see what was rolled.
+  const [blockerRoll, setBlockerRoll] = useState<{ name: string; die?: number; total?: number } | null>(null);
   /** "End your story" disclosure — kept collapsed so it is never a misclick. */
   const [endMenuOpen, setEndMenuOpen] = useState(false);
   const navigate = useNavigate();
@@ -1435,6 +1445,7 @@ export default function RoundTab() {
     chargeIrradiatedSafeAction();
     markActionTaken('Clear Main Quest Blocker');
     const result = rollClearBlocker(level);
+    setBlockerRoll({ name: result.name, die: result.die, total: result.total });
     if (result.name === 'New Blocker') {
       const newBlocker = rollMainQuestBlocker();
       const newLocation = newBlocker.name === 'Unknown Location'
@@ -1449,14 +1460,14 @@ export default function RoundTab() {
       updateXp(1);
       updateLuck(2);
       appendJournal(`Cleared the Blocker! But the road goes on — NEW BLOCKER: ${newBlocker.name}${newLocation ? ` at Square ${newLocation}` : ' (location unknown)'}. (+1 XP, +2 Luck)`);
-      showAlert(`Blocker cleared! A new Blocker appears: ${newBlocker.name}. (+1 XP, +2 Luck Points)`);
+      showAlert(`Rolled d20 ${result.die} + Level ${level} = ${result.total} — New Blocker. Blocker cleared! A new Blocker appears: ${newBlocker.name}. (+1 XP, +2 Luck Points)`);
     } else {
       // 21+ (pg.151): the roll offers a genuine choice — take a new Blocker and
       // keep going, or end the Quest here at the cost the result names. From
       // Redemption (42+) upward there is no new-Blocker option: you have won.
       const forcedWin = ['Redemption', 'Reunion', 'Unexpected Reward', 'True Victory'].includes(result.name);
       appendJournal(`CLEAR BLOCKER — ${result.name}: ${result.effect}`);
-      setBlockerOutcome({ name: result.name, effect: result.effect, forcedWin });
+      setBlockerOutcome({ name: result.name, effect: result.effect, forcedWin, die: result.die, total: result.total });
     }
   };
 
@@ -2183,11 +2194,26 @@ export default function RoundTab() {
                 })}
               </div>
 
+              {blockerRoll && (
+                <span
+                  data-bot="blocker-result"
+                  data-bot-name={blockerRoll.name}
+                  data-bot-die={blockerRoll.die ?? ''}
+                  data-bot-total={blockerRoll.total ?? ''}
+                  className="sr-only"
+                />
+              )}
+
               {blockerOutcome && (
                 <div className="border-2 border-amber-400 p-3 space-y-2 bg-[#1a1405]">
                   <div className="font-bold text-amber-400 flex items-center gap-2">
                     <Flag size={16} /> Clear Blocker — {blockerOutcome.name}
                   </div>
+                  {blockerOutcome.die !== undefined && (
+                    <div className="text-xs opacity-80">
+                      Rolled d20 {blockerOutcome.die} + Level {level} = <span className="text-white font-bold">{blockerOutcome.total}</span>
+                    </div>
+                  )}
                   <p className="text-xs normal-case opacity-90">{blockerOutcome.effect}</p>
                   <div className="space-y-2">
                     {!blockerOutcome.forcedWin && (

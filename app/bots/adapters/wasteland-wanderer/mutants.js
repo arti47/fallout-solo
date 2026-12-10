@@ -5,8 +5,9 @@
    These patch the minified bundle, so a `find` string has to match minifier output. Wherever an
    anchor made of things minification KEEPS will do — a string literal like "data-bot-hpmax", or a
    property name in an object literal like `baseDifficulty:` — use that and PREFIX the value
-   (`"x":` -> `"x":1+`) rather than naming the mangled local after it. Four of these are pinned that
-   way and should survive ordinary edits.
+   (`"x":` -> `"x":1+`) rather than naming the mangled local after it. Nine of the thirteen are pinned
+   that way and should survive ordinary edits; `attribute))if((` and `indexOf(Math.max(` are made
+   entirely of source property names and syntax, which is better still.
 
    The two that break arithmetic inside `runSkillTest` have no literal near them, so they still pin
    mangled names (`a`, `r`, `n`, `t`) and will go **stale** when a build reassigns those. `mutate`
@@ -28,7 +29,12 @@
    Only rules a short quick run reliably exercises are planted here. Breaking the Natural-20
    Complication, the AP cap or the no-Supplies travel cost would be caught only if a run happened to
    roll a 20, overfill AP or run dry — a "missed" verdict would then mean "never tried", not "weak
-   check", which is worse than not planting it. Those rules say so in rules.js instead. */
+   check", which is worse than not planting it. Those rules say so in rules.js instead.
+
+   `endure-difficulty-not-damage` and `blocker-roll-misreported` are only reached because the
+   adapter's `finish` seeds the save and plays those branches on purpose (see "scenarios" in
+   flows.js). If `mutate` ever stops running `finish`, both will report "missed" meaning never
+   tried, and the honest fix is to reach the branch again, not to delete the mutant. */
 
 module.exports = [
   {
@@ -123,5 +129,49 @@ module.exports = [
     // maximum that no longer matches max HP minus Rads.
     find: '"data-bot-hpmax":',
     replace: '"data-bot-hpmax":1+',
+  },
+  {
+    id: "reroll-takes-the-best-die",
+    rule: "test.ap-reroll",
+    file: "assets/index-*.js",
+    // Spending 1 AP re-rolls the WORST die (pg.95). This re-rolls the best one,
+    // so the bots' "exactly one die changed, and it was the worst" check fails.
+    find: "indexOf(Math.max(",
+    replace: "indexOf(Math.min(",
+  },
+  {
+    id: "perk-requirements-ignored",
+    rule: "growth.perk",
+    file: "assets/index-*.js",
+    // Every Perk states its own Requirement (pg.150-157) and the picker must not
+    // offer one the sheet does not meet. This makes the attribute half of
+    // `meetsPerkRequirements` always pass while the row still DISPLAYS the
+    // Requirement it is ignoring, which is exactly the mismatch the rule checks.
+    // `!1&&` is inserted, so the parentheses stay balanced.
+    find: "attribute))if((",
+    replace: "attribute))if(!1&&(",
+  },
+  {
+    id: "endure-difficulty-not-damage",
+    rule: "health.endure",
+    file: "assets/index-*.js",
+    // An Endure test's Difficulty equals the Damage Suffered (pg.126). The panel
+    // reports both, independently, so shifting the Damage it reports breaks the
+    // equality the rule is about. It shifts DOWN on purpose: the Difficulty is
+    // allowed to sit below the Damage when a modifier is named, so an upward
+    // shift would be masked whenever the Dweller owns Moving Target, while
+    // "Difficulty higher than the Damage" is never legal.
+    find: "\"data-bot-damage\":",
+    replace: "\"data-bot-damage\":-1+",
+  },
+  {
+    id: "blocker-roll-misreported",
+    rule: "quest.blocker",
+    file: "assets/index-*.js",
+    // Clearing the Blocker is d20 + Level read off the CLEAR BLOCKER table
+    // (pg.151). The referee holds its own copy of the table, so shifting the d20
+    // the app reports makes die + Level stop matching the total it looked up.
+    find: "\"data-bot-die\":",
+    replace: "\"data-bot-die\":1+",
   },
 ];

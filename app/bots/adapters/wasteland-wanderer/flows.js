@@ -93,9 +93,26 @@ async function resolveTest(ctx, bot) {
   const go = await ctx.screen.read("roll-go");          // the Difficulty you are about to face
   await ctx.need(bot, "roll-go", null, "Roll a Skill Test:");
   await ctx.screen.waitFor("roll-result", null, 2500);
-  const r = await ctx.screen.read("roll-result");
+  let r = await ctx.screen.read("roll-result");
   if (r) {
     ctx.log(bot, `rolled ${r.rolls} vs TN ${r.tn} (Difficulty ${r.difficulty}) → ${r.passed === "true" ? "passed" : "failed"}`);
+    // 1 AP re-rolls the worst die (pg.146). Buy it whenever it is offered —
+    // this is also the path the old Difficulty-freeze bug lived on, since a
+    // re-roll re-judges the result.
+    if (await ctx.screen.has("reroll")) {
+      const was = await ctx.screen.read("reroll");
+      const apBefore = (await vitals(ctx)).ap;
+      await ctx.screen.tap("reroll");
+      await wait(ctx, 500);
+      const now = await ctx.screen.read("roll-result");
+      const apAfter = (await vitals(ctx)).ap;
+      ctx.log(bot, `spent 1 AP to re-roll: ${was && was.rolls} → ${now && now.rolls}`);
+      await ctx.verify(bot, "test.ap-reroll", ref.reroll(was && was.rolls, { ...now, apmax: (await vitals(ctx)).apmax }, apBefore, apAfter));
+      // The Test does not change, so its Difficulty must survive the re-roll.
+      if (now) await ctx.verify(bot, "test.difficulty-frozen",
+        ref.difficultyFrozen(r.difficulty, now.difficulty, `${r.action || "A test"} (after an AP re-roll)`));
+      r = now || r;
+    }
     await refereeRoll(ctx, bot, r);
     // The Difficulty the result reports must be the one the roll faced (pg.62).
     await ctx.verify(bot, "test.difficulty-frozen",
@@ -127,7 +144,18 @@ async function fight(ctx, bot, maxTurns = 60) {
     if (await survive(ctx, bot)) continue;
 
     // The spotlight modals own the screen while they are up, newest first.
-    if (await ctx.screen.has("endure-go")) { await ctx.screen.tap("endure-go"); await wait(ctx, 600); continue; }
+    if (await ctx.screen.has("endure-go")) {
+      await ctx.screen.tap("endure-go");
+      await wait(ctx, 600);
+      // Endure's Difficulty is the Damage Suffered (pg.126), and its dice are
+      // refereed like any other test.
+      const e = await ctx.screen.read("endure-result");
+      if (e) {
+        ctx.log(bot, `endured ${e.damage} damage at difficulty ${e.difficulty}: ${e.rolls} → ${e.passed === "true" ? "soaked" : "taken"}`);
+        await ctx.verify(bot, "health.endure", ref.endure(e));
+      }
+      continue;
+    }
     if (await ctx.screen.has("complication")) {
       const opts = await ctx.screen.all("complication");
       const pick = ctx.intent(bot, opts.map((o) => o.option)) || opts[0].option;
@@ -137,6 +165,19 @@ async function fight(ctx, bot, maxTurns = 60) {
       continue;
     }
     if (await ctx.screen.has("combat-continue")) {
+      // Spending 1 AP re-rolls the worst die (pg.146). No bot ever bought one,
+      // so the rule went untested; buy it whenever it is on offer and check
+      // what came back.
+      if (await ctx.screen.has("reroll")) {
+        const was = await ctx.screen.read("reroll");
+        const apBefore = (await vitals(ctx)).ap;
+        await ctx.screen.tap("reroll");
+        await wait(ctx, 600);
+        const now = await ctx.screen.read("roll-result");
+        const apAfter = (await vitals(ctx)).ap;
+        ctx.log(bot, `spent 1 AP to re-roll: ${was && was.rolls} → ${now && now.rolls}`);
+        await ctx.verify(bot, "test.ap-reroll", ref.reroll(was && was.rolls, { ...now, apmax: (await vitals(ctx)).apmax }, apBefore, apAfter));
+      }
       const r = await ctx.screen.read("roll-result");
       if (r) await refereeRoll(ctx, bot, r);
       await ctx.screen.tap("combat-continue");
@@ -160,6 +201,11 @@ async function fight(ctx, bot, maxTurns = 60) {
     // Are we actually winning? Count every foe on the board, tappable or not.
     if (foes.length < bestCount) { bestCount = foes.length; sinceProgress = 0; }
     else sinceProgress++;
+    // Foes that bring friends (Feral Ghouls, First Generation Synths) keep the
+    // count bobbing up and down, so "no progress" alone can miss a fight that
+    // is never going to end — half the patience spent is reason enough to
+    // start looking for the door.
+    if (!bailing && turn >= Math.floor(maxTurns / 2)) { bailing = true; wayIndex = 0; sinceProgress = 0; }
     if (!bailing && sinceProgress >= 8) {
       bailing = true;
       wayIndex = bot.style === "fighter" ? 1 : 0;   // a fighter talks before it runs
@@ -277,6 +323,14 @@ async function beat(ctx, bot) {
 
   // Level Up opens the Perk picker; the app can choose one for you.
   if (kind === "levelUp" && (await ctx.screen.has("levelup-auto"))) {
+    // Every Perk the picker offers must meet the Requirement it states
+    // (pg.150-157). The sheet's S.P.E.C.I.A.L. is read once and cached — the
+    // picker covers the character sheet, so it cannot be fetched now.
+    const offered = await ctx.screen.all("perk");
+    if (offered.length && bot._special) {
+      const bad = offered.flatMap((row) => ref.perkOffer(row, bot._special, before && before.level));
+      await ctx.verify(bot, "growth.perk", bad);
+    }
     await ctx.screen.tap("levelup-auto");
     await wait(ctx, 400);
   }
@@ -299,6 +353,15 @@ async function beat(ctx, bot) {
   await resolveTest(ctx, bot);
   await settleScreen(ctx, bot);
 
+  // Clearing the Blocker is d20 + Level on the book's table (pg.151).
+  if (kind === "clearBlocker") {
+    await wait(ctx, 400);
+    const res = await ctx.screen.read("blocker-result");
+    if (res) {
+      ctx.log(bot, `Clear Blocker: d20 ${res.die} + level = ${res.total} → ${res.name}`);
+      await ctx.verify(bot, "quest.blocker", ref.clearBlocker(res, before && before.level));
+    }
+  }
   if (kind === "openAction" && before && before.irradiated === "true") {
     await ctx.verify(bot, "round.irradiated", ref.irradiatedAction(before, await vitals(ctx)));
   }
@@ -316,4 +379,129 @@ async function beat(ctx, bot) {
   return kind;
 }
 
-module.exports = { wait, vitals, beat, fight, resolveTest, settleScreen, survive, refereeRoll };
+
+/* ---------------------------------------------------------------- scenarios
+
+   Two rules in the inventory describe branches a campaign reaches only by
+   luck of the dice: `round.irradiated` needs a Safe Action taken on a square
+   carrying the Irradiated Truth, and `quest.blocker` needs the Dweller to be
+   standing on the Main Quest Blocker Location. Five straight campaigns played
+   both branches zero times, so both rules reported "checked but not
+   exercised" — a check that never runs is no better than a gap.
+
+   So after organic play the bots seed the save and play the branch on
+   purpose. Seeding runs LAST, in `finish`, so it cannot colour the coverage
+   or the findings of the campaign proper, and each patch only writes state
+   the game itself could have produced: Truths are rolled per square, the
+   Dweller walks to the Blocker, and a Dweller at full HP with no Rads is just
+   a rested one.
+
+   The save is restored by navigating to the entry rather than reloading: the
+   harness' static server answers a deep SPA path such as /round with a
+   literal 404 and never serves the app's own 404.html fallback. */
+
+const SAVE_KEY = "wasteland-wanderer-storage";
+
+/* Mark every square Irradiated, so whichever square the Round ends on charges
+   the Rad a Safe Action costs there (pg.136). */
+function seedIrradiated(key) {
+  const raw = localStorage.getItem(key);
+  if (!raw) return "no save";
+  const o = JSON.parse(raw);
+  const s = o && o.state;
+  if (!s || !s.mainQuest) return "no character";
+  const TRUTH = "Irradiated: The land glows faintly, twisted by years of radiation.";
+  const sd = Object.assign({}, s.sectorData || {});
+  for (let n = 1; n <= 25; n++) {
+    const cur = sd[n] || { explored: false, scavengeAvailable: false };
+    const truths = (cur.truths || []).slice();
+    if (!truths.some((t) => String(t).indexOf("Irradiated") === 0)) truths.unshift(TRUTH);
+    sd[n] = Object.assign({}, cur, { truths: truths });
+  }
+  s.sectorData = sd;
+  // A rested Dweller, so the Rads the scenario is about do not kill it first.
+  s.hp = s.maxHp;
+  s.rads = 0;
+  localStorage.setItem(key, JSON.stringify(o));
+  return "";
+}
+
+/* Stand the Dweller on the Blocker Location, which is where the Director
+   offers Clear Blocker (pg.151). A quest rolled as "Unknown Location" has no
+   location at all; the book resolves that by replacing the Blocker with a
+   fresh roll and then generating a Location (pg.149), so the seed does
+   exactly that rather than inventing a state the game cannot hold. */
+function seedAtBlocker(key) {
+  const raw = localStorage.getItem(key);
+  if (!raw) return "no save";
+  const o = JSON.parse(raw);
+  const s = o && o.state;
+  if (!s || !s.mainQuest) return "no character";
+  const EDGE = [1, 2, 4, 5, 6, 10, 11, 15, 16, 20, 22, 23, 25];
+  const q = Object.assign({}, s.mainQuest);
+  if (!q.blockerLocation) {
+    q.blockerLocation = EDGE[0];
+    if (q.blocker === "Unknown Location") {
+      q.blocker = "Guarded";
+      q.blockerDesc = "Your goal is heavily guarded by a set of threats that will require eliminating, bypassing, or distracting.";
+    }
+  }
+  if (q.status !== "Active") q.status = "Active";
+  s.mainQuest = q;
+  s.currentSector = q.blockerLocation;
+  const sd = Object.assign({}, s.sectorData || {});
+  sd[q.blockerLocation] = Object.assign(
+    { explored: false, scavengeAvailable: false }, sd[q.blockerLocation] || {}, { explored: true });
+  s.sectorData = sd;
+  s.hp = s.maxHp;
+  s.rads = 0;
+  localStorage.setItem(key, JSON.stringify(o));
+  return "";
+}
+
+/* Put the Dweller one hit from the floor, with no Supplies. Travelling without
+   Supplies costs 2 HP (pg.136), so the next Travel drops it to 0 and the app
+   must roll an Injury and offer the Miraculous Escape (pg.227) -- the same
+   non-combat damage path whose missing Injury was a real bug this session.
+   Whether the Dweller goes down at all is otherwise pure luck of the dice, so
+   `health.injury` and `health.survive` sat unexercised on most seeds. */
+function seedOnTheBrink(key) {
+  const raw = localStorage.getItem(key);
+  if (!raw) return "no save";
+  const o = JSON.parse(raw);
+  const s = o && o.state;
+  if (!s || !s.mainQuest) return "no character";
+  s.hp = 1;
+  s.supplies = 0;
+  localStorage.setItem(key, JSON.stringify(o));
+  return "";
+}
+
+async function scenario(ctx, bot, label, patch, beats) {
+  const why = await ctx.page.evaluate(patch, SAVE_KEY).catch((e) => String(e.message || e));
+  if (why) { ctx.log(bot, `scenario "${label}" skipped: ${why}`); return false; }
+  const origin = new URL(ctx.page.url()).origin;
+  await ctx.page.goto(`${origin}/index.html`, { waitUntil: "domcontentloaded" }).catch(() => {});
+  await wait(ctx, 900);
+  await ctx.screen.closeDialogs(3).catch(() => {});
+  await ctx.screen.tap("nav-round", { timeout: 1500 }).catch(() => {});
+  await wait(ctx, 500);
+  const v = await vitals(ctx);
+  if (!v) { ctx.log(bot, `scenario "${label}" skipped: the save did not restore`); return false; }
+  ctx.log(bot, `— scenario: ${label} — Round ${v.round}, Square ${v.sector} —`);
+  for (let i = 0; i < beats; i++) {
+    const ok = await ctx.act(bot, `${label} beat ${i + 1}`, () => beat(ctx, bot));
+    if (!ok) break;
+  }
+  return true;
+}
+
+/* Play both seeded branches. Called from the adapter's `finish`. */
+async function scenarios(ctx, bot) {
+  await scenario(ctx, bot, "a Safe Action on an irradiated square", seedIrradiated, 6);
+  await scenario(ctx, bot, "standing on the Main Quest Blocker", seedAtBlocker, 6);
+  // Last, because it is meant to end badly.
+  await scenario(ctx, bot, "one hit from the floor, out of Supplies", seedOnTheBrink, 8);
+}
+
+module.exports = { wait, vitals, beat, fight, resolveTest, settleScreen, survive, refereeRoll, scenarios };

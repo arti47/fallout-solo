@@ -33,9 +33,18 @@ module.exports = {
   seats: () => [{ role: "player", seat: 1 }],
   network: () => null,          // solo game, one device
 
-  // Start from a clean save every run so a session is reproducible from its seed.
+  // Start from a clean save every run so a session is reproducible from its
+  // seed -- but ONLY on the first page load. This script is re-injected on
+  // every navigation, so clearing unconditionally also wiped the save whenever
+  // a scenario (or the app's own update reload) navigated mid-run. The browser
+  // context is fresh per run, so the sessionStorage flag is too.
   initScript() {
-    return `(() => { try { localStorage.clear(); } catch (_) {} })();`;
+    return `(() => { try {
+      if (!sessionStorage.getItem("bots-fresh-save")) {
+        localStorage.clear();
+        sessionStorage.setItem("bots-fresh-save", "1");
+      }
+    } catch (_) {} })();`;
   },
 
   // The core's names → this app's tags.
@@ -86,6 +95,9 @@ module.exports = {
       }
       const sk = await ctx.screen.read("skills");
       if (sk) await ctx.verify(p, "create.skills", ref.skills(sk));
+      // Kept for the Level Up check: the Perk picker covers the sheet, so the
+      // attributes cannot be read while it is open.
+      if (sp) p._special = sp;
       // Back to the Round tab, where play happens.
       await ctx.screen.tap("nav-round", { timeout: 800 }).catch(() => {});
       await F.wait(ctx, 400);
@@ -104,7 +116,13 @@ module.exports = {
     }
   },
 
-  async finish(ctx) {},
+  // Organic play is over. Two rules cover branches the dice almost never
+  // deal, so now the bots seed the save and play those branches on purpose
+  // (see "scenarios" in flows.js for why this runs last).
+  async finish(ctx) {
+    const p = ctx.bots.find((b) => b.role === "player");
+    await F.scenarios(ctx, p);
+  },
 
   // The story the bots wrote, for the report.
   async story(ctx) {
