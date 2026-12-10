@@ -739,9 +739,26 @@ The Endure mutant shifts the Damage **down**, not up: the Difficulty is allowed 
 Damage when a modifier is named, so an upward shift would be masked whenever the Dweller happens to
 own Moving Target. *Check which way a mutant has to push before trusting that it bites.*
 
+**The 3-persona run is not the UX suite.** `npm run bots:ux` (impatient, rules-veteran, large-text)
+came back ease 100, 0 fail, 4 warn — and the 21-persona `bots:ux:all` then found **two fails and a
+broken budget** in the same build. Run the full set before believing a UX result:
+- **A serious contrast failure on the Settle Down screen.** `AnswerBox`'s unanswered placeholder was
+  `text-[#14FF00]/40` on its own `bg-[#051a05]`, which is **3.1:1** — under the 4.5:1 the 14px text
+  needs. At `/70` it is about 7:1 and still plainly dimmer than an answered prompt's white.
+  Only the `newbie` persona visits that screen with an empty prompt, so three personas never saw it.
+- **Combat's solution chips were 164×31**, under a fingertip. The earlier tap-target pass fixed six
+  sets but missed these, because they only render for the non-attack modes (Retreat, De-escalate,
+  Outwit) and the 3-persona run never opened one.
+- **A budget that measured the persona, not the app.** `end-story` broke at 30 taps against 18 — for
+  the impatient persona alone, which double-taps every tap, so its physical count is roughly twice
+  the logical one. Every other persona came in between 6 and 15. The budget is now 36, sized for the
+  double-tapper and still tight enough to catch a flow that grows a step. *The same task read 7 taps
+  in the 3-persona run only because the ending was not on offer on that seed's screen.*
+
 ```
 npx play-bots doctor     # setup, rules inventory, mutants, UX tasks
 npx play-bots mutate     # prove the referee catches planted bugs
+npm run bots:ux:all      # all 21 personas - the 3-persona run misses real fails
 ```
 
 ---

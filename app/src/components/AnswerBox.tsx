@@ -61,7 +61,7 @@ export default function AnswerBox({ id, type, question, placeholder = 'Tap to wr
         onClick={openEditor}
         className="w-full text-left border border-[#14FF00]/50 bg-[#051a05] p-2 min-h-[3rem] flex justify-between gap-2 hover:border-[#14FF00] transition-colors"
       >
-        <span className={`text-sm flex-1 whitespace-pre-line break-words ${answer ? 'text-white' : 'text-[#14FF00]/40 italic'}`}>
+        <span className={`text-sm flex-1 whitespace-pre-line break-words ${answer ? 'text-white' : 'text-[#14FF00]/70 italic'}`}>
           {answer || placeholder}
         </span>
         <Maximize2 size={14} className="shrink-0 opacity-50 mt-0.5" />
