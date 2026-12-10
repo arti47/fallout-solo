@@ -18,7 +18,15 @@
 // ---------------------------------------------------------------------------
 async function firstRun(u) {
   await u.tap("Play now — roll everything for me");
-  await u.tap("OK", { why: "The app introduces your Dweller and their quest before play starts" });
+  // The intro dialog may already be gone: Escape closes it now (a sweep
+  // finding — it is aria-modal, so Escape has to work), and the personas with
+  // `back` behaviour express "back out of this" by pressing exactly that. Only
+  // reach for OK while there is something to dismiss, or those personas abort
+  // here on a dialog that correctly did what they asked.
+  const introStillOpen = await u.eval(() => !!document.querySelector("[role=dialog]"));
+  if (introStillOpen) {
+    await u.tap("OK", { why: "The app introduces your Dweller and their quest before play starts" });
+  }
 }
 
 /** The game's state, read from the header the way the bots' referee reads it. */

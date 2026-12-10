@@ -795,6 +795,16 @@ an inner scroller. At 200% text that pane collapsed to **zero height** around 10
 the stage's controls sat 500px below the fold, unreachable. Adding `min-h-0` only changed which way
 it broke (before: the nav row overlapped the content). Let the **page** scroll.
 
+**Making a key work can break every test that assumed it did nothing.** Fixing "Escape does not
+close the dialog" broke 13 of the 147 UX runs — and not in the app. The personas with `back`
+behaviour (`chaos`, `lost`) express "back out of this" by pressing **Escape**, so the intro dialog
+now closed under them and `firstRun`'s follow-up tap on "OK" had nothing to tap; those tasks
+aborted with 0 taps and no finding, which reads like a crash rather than a cause. `firstRun` now
+checks whether the dialog is still there before reaching for its button. Two things to take from it:
+a task that assumes a dialog survives is a task that forbids dismissing it, and **`u.sees` is
+case-sensitive** — `sees("Your story begins")` is false for a heading CSS renders as "YOUR STORY
+BEGINS", so ask the DOM (`[role=dialog]`) rather than matching display text.
+
 **A guard that watches state fires mid-flow.** The `/creation` redirect — added so Back could not
 offer to re-roll over a live save — threw the player out of Stage 7 the instant they generated their
 quest, because that is the moment a Dweller starts existing. It answers the question **once, on
