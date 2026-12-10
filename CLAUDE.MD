@@ -512,7 +512,7 @@ collapsed by default, so only its one-line summary counts as explanation on scre
 - `mutants.js` plants bugs in the bundle *as it is served* (the files on disk are untouched) and
   `npx play-bots mutate` proves the referee catches each. It began with four — successes not
   counted, a Critical worth one instead of two, an off-by-one on the pass comparison, a max-HP
-  reading that ignores Rads — and now holds **13, each on its own rule**.
+  reading that ignores Rads — and now holds **13, each on its own rule, 13/13 caught**.
 - The mutants patch minified output, so a `find` has to match what the minifier emits. **This bit
   once already**: `difficulty-moves-after-the-roll` was pinned to the local `$e`, an unrelated
   `CombatView` edit shifted it to `Qe`, and the mutant silently stopped testing anything until the
