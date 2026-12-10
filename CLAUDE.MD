@@ -619,6 +619,13 @@ dice pacing.
 - The Injury count had to move into the **header**: the first version read the character sheet,
   which the Death panel covers, so the rule sat permanently unexercised.
 
+**A mutant that could not possibly bite.** `no-injury-at-zero-hp` first shifted the header's count
+(`"data-bot-injuries":-1+`) and was reported MISSED — rightly. The check compares the Injury count
+before and after going down, and a constant offset moves **both** readings equally, so the
+difference it measures is unchanged. **A relative check cannot be broken by an offset; the mutant
+has to break the behaviour the check measures.** Re-aimed at `addInjury` in the store, so the
+Injury is dropped on the floor rather than recorded, it is caught.
+
 **The two open design questions, settled**
 - **"Live on" at 1 HP is correct — no rules change.** The book restores nothing at all on surviving
   an Injury (pg.227), so 1 HP is already generous. The real fault was guidance: at 1 HP mid-fight
