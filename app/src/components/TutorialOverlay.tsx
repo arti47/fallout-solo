@@ -46,10 +46,14 @@ export default function TutorialOverlay() {
   if (!tutorialEnabled || !tip || seenTutorials.includes(pathname)) return null;
 
   return (
-    <div className="fixed bottom-24 left-4 right-4 max-w-md mx-auto bg-[#051A05] border-2 border-[#14FF00] p-4 z-40 shadow-[0_0_10px_#14FF00]">
+    <div className="mt-4 max-w-md mx-auto bg-[#051A05] border-2 border-[#14FF00] p-4 shadow-[0_0_10px_#14FF00]">
       <div className="flex justify-between items-start mb-2">
         <h4 className="font-bold uppercase tracking-widest text-[#14FF00]">{tip.title}</h4>
-        <button onClick={() => markTutorialSeen(pathname)} className="text-[#14FF00] hover:text-white font-bold">X</button>
+        <button
+          onClick={() => markTutorialSeen(pathname)}
+          aria-label={`Dismiss the ${tip.title} tip`}
+          className="min-w-11 min-h-11 -m-2 flex items-center justify-center text-[#14FF00] hover:text-white font-bold"
+        >X</button>
       </div>
       <p className="text-sm text-[#14FF00] opacity-90 leading-relaxed mb-4">
         {tip.message}
@@ -57,13 +61,13 @@ export default function TutorialOverlay() {
       <div className="flex justify-between items-center text-xs">
         <button
           onClick={toggleTutorial}
-          className="uppercase opacity-70 hover:opacity-100 transition-opacity"
+          className="uppercase min-h-11 px-1 opacity-70 hover:opacity-100 transition-opacity"
         >
           Disable Tutorials
         </button>
         <button
           onClick={() => markTutorialSeen(pathname)}
-          className="uppercase border border-[#14FF00] px-3 py-1 hover:bg-[#14FF00] hover:text-black transition-colors"
+          className="uppercase border border-[#14FF00] px-3 py-2 min-h-11 hover:bg-[#14FF00] hover:text-black transition-colors"
         >
           Acknowledge
         </button>

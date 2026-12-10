@@ -27,9 +27,16 @@ module.exports = [
     rule: "Starting Luck Points are the Luck Attribute halved, rounded up." },
   { id: "create.skills", status: "checked", cite: "pg.64-68",
     rule: "A G.O.A.T. result sets skill ranks, Intelligence grants that many more, no rank goes above 5, and exactly 2 Skills are Tagged. (Which G.O.A.T. template was rolled is not on screen, so the caps and the Tag count are what can be checked, not the total.)" },
-  { id: "create.quest", status: "manual", cite: "pg.70-73",
-    rule: "Stage 7 rolls a Main Quest Goal and a Blocker, and the Blocker sits on a Map Square.",
-    why: "Which Goal and Blocker you roll is the story the game is about — there is no right answer to check." },
+  { id: "create.quest", status: "checked", cite: "pg.70-73, pg.148-149",
+    rule: "Stage 7 rolls a Main Quest Goal and a Blocker, and the Blocker sits on a Map Square. WHICH ones you roll is the story and cannot be judged — but they must be a Goal and a Blocker the book actually has, so the names are checked against its two tables.",
+    // This rule was "manual", on the reasoning that "which Goal and Blocker you
+    // roll is the story the game is about — there is no right answer to check".
+    // True of the choice, false of the outcome: the first-user sweep found the
+    // one-tap start handing out the placeholder "Unknown Goal" to roughly a
+    // third of new characters, because the die was rolled inside a find()
+    // predicate. Nothing caught it, because nothing was looking.
+    // A rule is only manual when NOTHING about it can be checked.
+    note: "Upgraded from manual after the 2026-12-10 first-user sweep." },
 
   // ------------------------------------------------------------------- Chapter 4: the Skill Test
   { id: "test.tn", status: "checked", cite: "pg.62",

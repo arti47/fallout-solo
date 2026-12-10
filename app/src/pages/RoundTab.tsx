@@ -29,6 +29,7 @@ import type { PlayerCombatAction } from '../components/CombatView';
 import EpilogueModal from '../components/EpilogueModal';
 import type { EpilogueKind } from '../components/EpilogueModal';
 import { sfx } from '../utils/sound';
+import TryYourLuck from '../components/TryYourLuck';
 import { renderTokens } from '../utils/tokens';
 import { Footprints, Zap, Swords, Book, ChevronRight, ChevronDown, Dices, MessageCircle, Brain, Wind, PlusCircle, AlertTriangle, ShieldCheck, Compass, Flag, HelpCircle, Sparkles } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -596,7 +597,7 @@ function ActionResolver({ action, onDone, onFoes }: { action: GameAction; onDone
 
     return (
       <div className="border-2 border-[#14FF00] p-4 bg-[#051a05] space-y-3">
-        <h4 className="font-bold text-white">Rest {inSettlement ? '(Settlement — Caps accepted)' : '(Wasteland — Supplies only)'}</h4>
+        <h3 className="font-bold text-white">Rest {inSettlement ? '(Settlement — Caps accepted)' : '(Wasteland — Supplies only)'}</h3>
         <p className="text-sm normal-case opacity-80">"{action.quote}"</p>
         <div className="text-sm normal-case">
           HP {hp}/{effectiveMaxHp} • {supplies} Supplies • {caps} Caps
@@ -619,7 +620,7 @@ function ActionResolver({ action, onDone, onFoes }: { action: GameAction; onDone
   if (action.difficulty === null) {
     return (
       <div className="border-2 border-[#14FF00] p-4 bg-[#051a05] space-y-3">
-        <h4 className="font-bold text-white">{action.name}</h4>
+        <h3 className="font-bold text-white">{action.name}</h3>
         <p className="text-sm normal-case opacity-80">"{action.quote}"</p>
         {action.requirement && <p className="text-xs normal-case text-amber-400">{action.requirement}</p>}
         <ul className="text-sm normal-case space-y-1">
@@ -635,7 +636,7 @@ function ActionResolver({ action, onDone, onFoes }: { action: GameAction; onDone
     const patchUpChoice = action.name === 'Patch Up' && outcome.passed && injuries.length > 0 && missingHp > 0;
     return (
       <div className="border-2 border-[#14FF00] p-4 bg-[#051a05] space-y-3">
-        <h4
+        <h3
           className={`text-2xl font-bold text-center ${outcome.passed ? 'text-[#14FF00]' : 'text-red-500'}`}
           data-bot="roll-result"
           data-bot-rolls={outcome.rolls.join(',')}
@@ -651,7 +652,7 @@ function ActionResolver({ action, onDone, onFoes }: { action: GameAction; onDone
           data-bot-action={action.name}
         >
           {action.name}: {outcome.passed ? 'PASSED' : 'FAILED'}
-        </h4>
+        </h3>
         <div className="text-center text-white">
           Rolled {outcome.rolls.join(', ')} vs TN {outcome.targetNumber} — {outcome.successes}/{difficulty} successes
           {outcome.complications > 0 && <span className="text-red-500 font-bold"> • {outcome.complications} COMPLICATION(S)</span>}
@@ -855,7 +856,7 @@ function ActionResolver({ action, onDone, onFoes }: { action: GameAction; onDone
 
   return (
     <div className="border-2 border-[#14FF00] p-4 bg-[#051a05] space-y-3">
-      <h4 className="font-bold text-white">{action.name} <span className="text-xs opacity-60">({action.category})</span></h4>
+      <h3 className="font-bold text-white">{action.name} <span className="text-xs opacity-60">({action.category})</span></h3>
       <p className="text-xs normal-case opacity-70">"{action.quote}"</p>
       {action.requirement && <p className="text-xs normal-case text-amber-400">{action.requirement}</p>}
       {action.difficultyNote && <p className="text-xs normal-case opacity-70">{action.difficultyNote}</p>}
@@ -978,10 +979,7 @@ function ActionResolver({ action, onDone, onFoes }: { action: GameAction; onDone
 
       <div className="flex justify-between items-center text-sm border-y border-[#14FF00]/40 py-2">
         <span>DIFFICULTY: <span className="text-white font-bold text-lg">{difficulty}</span></span>
-        <label className="flex items-center gap-1 text-xs">
-          <input type="checkbox" checked={tryLuck} disabled={luck < 1} onChange={e => setTryLuck(e.target.checked)} />
-          Try Your Luck (1 LP, TN={special.L})
-        </label>
+        <TryYourLuck checked={tryLuck} onChange={setTryLuck} />
       </div>
 
       <div className="flex gap-2">
@@ -1871,13 +1869,18 @@ export default function RoundTab() {
                       : <> — and you do not yet know where. Finding out is the first half of your quest: complete a Side Quest and trade its reward for the information.</>}
                   </p>
                 )}
+                {/* This used to say "tap any square next to you, then Travel",
+                    which competed with the Director's own, more specific first
+                    move ("Travel to Square 12") directly above it. Two
+                    instructions for one action is worse than either alone. */}
                 <p className="text-amber-400">
-                  First move: tap any square next to you, then Travel.
+                  Not sure where to start? Do what "Do this next" says at the top — it always
+                  names the single best move and takes it for you.
                 </p>
               </div>
               <button
                 onClick={() => navigate('/codex')}
-                className="w-full border border-amber-400 text-amber-400 p-2 text-xs uppercase hover:bg-amber-400 hover:text-black flex items-center justify-center gap-2"
+                className="w-full border border-amber-400 text-amber-400 p-2 min-h-11 text-xs uppercase hover:bg-amber-400 hover:text-black flex items-center justify-center gap-2"
               >
                 <Book size={14} /> Read "Start Here" first (2 minutes)
               </button>
@@ -1964,6 +1967,12 @@ export default function RoundTab() {
               );
             })}
           </div>
+          {/* "!" is explained in the text above; "X" never was. */}
+          <p className="text-xs normal-case opacity-70 text-center mt-1">
+            <span className="font-bold">X</span> = blocked by rubble, no way through ·{' '}
+            <span className="font-bold text-red-500">!</span> = your Main Quest Blocker ·{' '}
+            <span className="font-bold">VAULT</span> = where you started
+          </p>
           {selectedSquare && (
             <div className="border border-[#14FF00] p-3 bg-[#051a05] space-y-2">
               <div className="text-sm">

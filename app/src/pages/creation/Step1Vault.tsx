@@ -7,7 +7,7 @@ import {
   VAULT_REPUTATIONS,
   rollVaultNpc,
   getRandomValue,
-  rollD20
+  rollD20, rollOn
 } from '../../data/creationTables';
 import { KNOWN_VAULTS } from '../../data/characterTables';
 
@@ -28,7 +28,7 @@ export default function Step1Vault() {
   // Book order (pg.51-58): Experiment → Population → Reputation → Linked NPC
   // (4 rolls) → Vault Number and Region.
   const randomizeVault = () => {
-    const experiment = VAULT_EXPERIMENTS.find(e => e.roll === rollD20());
+    const experiment = rollOn(VAULT_EXPERIMENTS);
     const popRoll = rollD20();
     const population = VAULT_POPULATIONS.find(p => popRoll >= p.min && popRoll <= p.max);
 

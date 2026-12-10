@@ -154,6 +154,18 @@ export const getRandomValue = (max: number) => Math.floor(Math.random() * max) +
 
 export const rollD20 = () => getRandomValue(20);
 
+/** Roll a d20 ONCE and return the row it lands on.
+ *
+ *  Always use this instead of `TABLE.find(r => r.roll === rollD20())`: `find`
+ *  runs its predicate per row, so calling the die inside it re-rolls for every
+ *  row and a match becomes a coincidence. On a 20-row table that missed 36% of
+ *  the time, which is how one in three Dwellers ended up with "Unknown Goal",
+ *  and it skewed the rest towards the top of the table. */
+export const rollOn = <T extends { roll: number }>(table: T[]): T | undefined => {
+  const result = rollD20();
+  return table.find((row) => row.roll === result);
+};
+
 // Stage 6 Randomizer Data
 export const RANDOM_NAMES = [
   'Elias', 'Marlowe', 'Tessa', 'Jaxon', 'Delilah', 'Boone', 'Iris', 'Thorne', 

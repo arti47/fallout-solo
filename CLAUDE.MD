@@ -763,6 +763,47 @@ npm run bots:ux:all      # all 21 personas - the 3-persona run misses real fails
 
 ---
 
+## First-user sweep, 10 Dec 2026 — what it taught
+
+Full report: `docs/sweep-2026-12-10.md`. The method: a newcomer on a phone, finding every control
+only by its visible words, with a purpose-built Playwright driver that never looks at a `data-bot`
+tag. Six lessons worth keeping.
+
+**A die rolled inside a `find()` predicate re-rolls per row.** `QUEST_GOALS.find(g => g.roll ===
+rollD20())` looks right and is a coincidence generator: on a 20-row table it misses **36%** of the
+time and skews the rest towards the top. Roughly a third of one-tap characters began with the
+placeholder "Unknown Goal". Three sites had it. Always `rollOn(TABLE)` — the helper rolls once.
+
+**"There is nothing to check here" is how bugs hide.** `create.quest` was marked `manual`, reasoning
+that "which Goal and Blocker you roll is the story the game is about — there is no right answer to
+check". True of the choice, false of the outcome: *that it is a Goal the book has* is perfectly
+checkable, and nothing was looking. **A rule is only manual when NOTHING about it can be checked.**
+
+**A control nobody can read is not a control.** Stage 3 asks for exactly 2 Tag Skills; the toggle
+was a 16px button with no text, no `aria-label`, and nothing drawn in it until it was already on.
+The journey could not be completed from the screen, and a screen reader got silence. The test that
+pins it taps skills **by name**, so it only passes while the control says what it is.
+
+**Writing the test finds more than the fix did.** `build-your-own` and `keep-my-dweller` reach
+Stage 6 and the Skill Test, which no task had ever opened — and immediately turned up four unnamed
+dice buttons, two `<select>`s whose visible labels were not associated with them, 32px steppers and
+a heading-order jump. **A screen no test visits is a screen with no findings, not a screen with no
+bugs.**
+
+**`flex-1 overflow-y-auto` is a trap at large text.** Creation forced itself into the viewport with
+an inner scroller. At 200% text that pane collapsed to **zero height** around 1048px of content, so
+the stage's controls sat 500px below the fold, unreachable. Adding `min-h-0` only changed which way
+it broke (before: the nav row overlapped the content). Let the **page** scroll.
+
+**A guard that watches state fires mid-flow.** The `/creation` redirect — added so Back could not
+offer to re-roll over a live save — threw the player out of Stage 7 the instant they generated their
+quest, because that is the moment a Dweller starts existing. It answers the question **once, on
+arrival**, via a `useState` initializer. Three more of my own regressions were caught the same way,
+including a renamed dialog silently voiding the `ux.accept` entry that named it by its old title:
+**an accept keyed on a label stops covering anything the moment you change the label.**
+
+---
+
 ## Chapter 3 (Character Creation) Rules Audit — ✅ DONE
 
 Full line-by-line audit of the creation flow against the Chapter 3 rulebook text. Verified correct: Population/Reputation ranges + sole-survivor skip, Linked-NPC 4-column rolls and all four NPC sub-tables, Vault Number 1-122, all 32 Known Vaults (numbers/truths/regions), the full 20-row G.O.A.T. table with ranks, the 17-entry Skill Item Table, 15+INT / INT-bonus skill pools with the 5-rank cap and exactly 2 Tags, HP = 5+END, Luck = ⌈LCK/2⌉, Level 1, AP = 0 capped by AGI, the 20-entry Goal table, all 10 Blocker types with correct ranges, outer-edge Blocker Location, and the Unknown-Location skip.

@@ -73,7 +73,7 @@ export default function Step2Special({ onComplete }: { onComplete?: () => void }
           <button
             key={name}
             onClick={() => applyPreset(values)}
-            className="flex-1 border border-[#14FF00] p-2 text-sm uppercase hover:bg-[#14FF00] hover:text-black transition-colors"
+            className="flex-1 min-h-11 border border-[#14FF00] p-2 text-sm uppercase hover:bg-[#14FF00] hover:text-black transition-colors"
           >
             {name}
           </button>
@@ -95,7 +95,8 @@ export default function Step2Special({ onComplete }: { onComplete?: () => void }
               <button 
                 onClick={() => handleAdjust(key as keyof Special, -1)}
                 disabled={val === 4}
-                className="px-3 border border-[#14FF00] hover:bg-[#14FF00] hover:text-black disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-[#14FF00]"
+                aria-label={`One less point of ${SPECIAL_NAMES[key]}`}
+                className="w-11 min-h-11 shrink-0 border border-[#14FF00] hover:bg-[#14FF00] hover:text-black disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-[#14FF00]"
               >
                 -
               </button>
@@ -103,7 +104,8 @@ export default function Step2Special({ onComplete }: { onComplete?: () => void }
               <button 
                 onClick={() => handleAdjust(key as keyof Special, 1)}
                 disabled={val === 10 || pointsRemaining === 0}
-                className="px-3 border border-[#14FF00] hover:bg-[#14FF00] hover:text-black disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-[#14FF00]"
+                aria-label={`One more point of ${SPECIAL_NAMES[key]}`}
+                className="w-11 min-h-11 shrink-0 border border-[#14FF00] hover:bg-[#14FF00] hover:text-black disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-[#14FF00]"
               >
                 +
               </button>

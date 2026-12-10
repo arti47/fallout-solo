@@ -151,6 +151,12 @@ export default function MapTab() {
             );
           })}
         </div>
+        {/* "!" is explained elsewhere; "X" never was. */}
+        <p className="text-xs normal-case opacity-70 text-center mt-2 max-w-xs">
+          <span className="font-bold">X</span> = blocked by rubble, no way through ·{' '}
+          <span className="font-bold text-amber-400">•</span> = your Main Quest Blocker ·{' '}
+          <span className="font-bold">VAULT</span> = where you started
+        </p>
       </div>
 
       {/* Map Square Details Panel */}

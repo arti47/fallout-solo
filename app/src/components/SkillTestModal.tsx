@@ -99,8 +99,11 @@ export default function SkillTestModal() {
               </div>
               
               <div>
-                <label className="block text-sm opacity-80 mb-1">Attribute</label>
-                <select 
+                {/* htmlFor/id, so the visible label is also the ACCESSIBLE
+                     name: these read as just "combo box" to a screen reader. */}
+                <label htmlFor="skilltest-attribute" className="block text-sm opacity-80 mb-1">Attribute</label>
+                <select
+                  id="skilltest-attribute"
                   value={selectedAttr} 
                   onChange={(e) => setSelectedAttr(e.target.value as keyof Special)}
                   className="w-full bg-transparent border border-[#14FF00] p-2 text-white outline-none focus:bg-[#051a05]"
@@ -120,8 +123,9 @@ export default function SkillTestModal() {
               </div>
 
               <div>
-                <label className="block text-sm opacity-80 mb-1">Skill</label>
-                <select 
+                <label htmlFor="skilltest-skill" className="block text-sm opacity-80 mb-1">Skill</label>
+                <select
+                  id="skilltest-skill"
                   value={selectedSkill} 
                   onChange={(e) => setSelectedSkill(e.target.value)}
                   className="w-full bg-transparent border border-[#14FF00] p-2 text-white outline-none focus:bg-[#051a05]"
@@ -148,9 +152,9 @@ export default function SkillTestModal() {
               <div className="flex justify-between items-center border border-[#14FF00] p-2">
                 <span className="opacity-80">DIFFICULTY</span>
                 <div className="flex items-center gap-3">
-                  <button onClick={() => setDifficulty(Math.max(0, difficulty - 1))} className="w-8 h-8 border border-[#14FF00] hover:bg-[#14FF00] hover:text-black">-</button>
+                  <button onClick={() => setDifficulty(Math.max(0, difficulty - 1))} aria-label="Lower the Difficulty" className="w-11 h-11 shrink-0 border border-[#14FF00] hover:bg-[#14FF00] hover:text-black">-</button>
                   <span className="w-4 text-center">{difficulty}</span>
-                  <button onClick={() => setDifficulty(difficulty + 1)} className="w-8 h-8 border border-[#14FF00] hover:bg-[#14FF00] hover:text-black">+</button>
+                  <button onClick={() => setDifficulty(difficulty + 1)} aria-label="Raise the Difficulty" className="w-11 h-11 shrink-0 border border-[#14FF00] hover:bg-[#14FF00] hover:text-black">+</button>
                 </div>
               </div>
 

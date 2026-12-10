@@ -43,7 +43,9 @@ export default function CharacterCreation() {
     showAlert(
       `${made.name}, of Vault ${made.vault}.\n\n` +
       `Your quest: ${made.goal}\nIn your way: ${made.blocker}\n\n` +
-      `Everything is rolled. Just press the big green button each Round — it tells you exactly what to do.`
+      `Everything is rolled. Just press the big green button each Round — it tells you exactly what to do.`,
+      undefined,
+      'YOUR STORY BEGINS'
     );
     navigate('/round');
   };
@@ -109,7 +111,7 @@ export default function CharacterCreation() {
   };
 
   return (
-    <main className="flex flex-col h-full max-w-2xl mx-auto border-2 border-[#14FF00] p-4 bg-black">
+    <main className="flex flex-col min-h-full max-w-2xl mx-auto border-2 border-[#14FF00] p-4 bg-black">
       <h1 className="text-2xl mb-4 text-center uppercase tracking-wider border-b-2 border-[#14FF00] pb-2 font-bold">
         Vault-Tec Registration
       </h1>
@@ -130,7 +132,11 @@ export default function CharacterCreation() {
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar uppercase">
+      {/* The PAGE scrolls, not a pane inside it. As an inner scroller this
+          collapsed to zero height at 200% text — the stage's own controls ended
+          up 500px below the fold with no way to reach them — and before that it
+          overlapped the nav row instead. */}
+      <div className="flex-1 pr-2 uppercase">
         {step === 1 && <Step1Vault />}
         {step === 2 && <Step2Special onComplete={handleNext} />}
         {step === 3 && <Step3Skills onComplete={handleNext} />}
@@ -138,21 +144,34 @@ export default function CharacterCreation() {
         {step === 5 && <Step5Equipment onComplete={handleNext} />}
         {step === 6 && <Step6Description />}
         {step === 7 && <Step7Quest />}
+
+        {/* Inside the scrolling area: at 200% text an extra block between the
+            content and the nav row overlapped the controls above it. */}
+        {step < 7 && stageProblem(step) && (
+          <p className="mt-4 text-xs normal-case text-amber-400 border border-amber-400/50 p-2" role="status">
+            Before the next stage: {stageProblem(step)}
+          </p>
+        )}
       </div>
 
       <div className="mt-4 pt-4 border-t-2 border-[#14FF00] flex flex-wrap gap-2 justify-between uppercase font-bold">
-        <button 
-          onClick={handlePrev} 
-          disabled={step === 1}
-          className="px-6 py-3 border-2 border-[#14FF00] min-w-0 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-[#14FF00] hover:bg-[#14FF00] hover:text-black transition-colors"
-        >
-          Previous
-        </button>
+        {/* On Stage 1 there is nothing to go back to. A greyed-out control with
+            no reason reads as broken, so it simply is not there yet. */}
+        {step > 1 ? (
+          <button
+            onClick={handlePrev}
+            className="px-6 py-3 border-2 border-[#14FF00] min-w-0 hover:bg-[#14FF00] hover:text-black transition-colors"
+          >
+            Previous
+          </button>
+        ) : <span />}
 
         {step < 7 ? (
-          <button 
+          <button
             onClick={handleNext}
-            className="px-6 py-3 border-2 border-[#14FF00] min-w-0 hover:bg-[#14FF00] hover:text-black transition-colors"
+            disabled={!!stageProblem(step)}
+            title={stageProblem(step) ?? undefined}
+            className="px-6 py-3 border-2 border-[#14FF00] min-w-0 disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-[#14FF00] hover:bg-[#14FF00] hover:text-black transition-colors"
           >
             Next Step
           </button>

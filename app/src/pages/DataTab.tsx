@@ -195,7 +195,7 @@ export default function DataTab() {
               <button
                 key={g.label}
                 onClick={g.run}
-                className="border border-amber-400/60 text-amber-400 p-1.5 text-xs hover:bg-amber-400 hover:text-black transition-colors"
+                className="border border-amber-400/60 text-amber-400 p-1.5 min-h-11 text-xs hover:bg-amber-400 hover:text-black transition-colors"
               >
                 {g.label}
               </button>
@@ -219,7 +219,14 @@ export default function DataTab() {
           </h3>
           <div className="space-y-2">
             {mainQuest && (
-              <div className="border-l-2 border-red-500 pl-2 space-y-1">
+              <div
+                className="border-l-2 border-red-500 pl-2 space-y-1"
+                data-bot="quest"
+                data-bot-goal={mainQuest.goal}
+                data-bot-blocker={mainQuest.blocker}
+                data-bot-blockerloc={mainQuest.blockerLocation ?? ''}
+                data-bot-status={mainQuest.status}
+              >
                 <div className="text-white font-bold text-sm">MAIN: {mainQuest.goal}</div>
                 <div className="text-xs opacity-80 normal-case">{mainQuest.goalDesc}</div>
                 <div className="text-xs mt-1 text-red-400">
@@ -299,18 +306,18 @@ export default function DataTab() {
 
         {/* ============ SAVE DATA ============ */}
         <div className="border border-[#14FF00] p-3 flex flex-col gap-3">
-          <h3 className="font-bold border-b border-[#14FF00] mb-2 opacity-80">SYS.MGMT (SAVE DATA)</h3>
+          <h3 className="font-bold border-b border-[#14FF00] mb-2 opacity-80">SAVE &amp; SETTINGS</h3>
 
           <button
             onClick={handleExport}
-            className="border border-[#14FF00] p-2 hover:bg-[#14FF00] hover:text-black transition-colors flex items-center justify-center gap-2"
+            className="border border-[#14FF00] p-2 min-h-11 hover:bg-[#14FF00] hover:text-black transition-colors flex items-center justify-center gap-2"
           >
             <Download size={18} /> Export Save to File
           </button>
 
           <button
             onClick={() => fileInputRef.current?.click()}
-            className="border border-[#14FF00] p-2 hover:bg-[#14FF00] hover:text-black transition-colors flex items-center justify-center gap-2"
+            className="border border-[#14FF00] p-2 min-h-11 hover:bg-[#14FF00] hover:text-black transition-colors flex items-center justify-center gap-2"
           >
             <Upload size={18} /> Import Save from File
           </button>
@@ -324,27 +331,27 @@ export default function DataTab() {
 
           <button
             onClick={() => { downloadStory(); }}
-            className="border border-amber-400 text-amber-400 p-2 hover:bg-amber-400 hover:text-black transition-colors flex items-center justify-center gap-2"
+            className="border border-amber-400 text-amber-400 p-2 min-h-11 hover:bg-amber-400 hover:text-black transition-colors flex items-center justify-center gap-2"
           >
             <BookText size={18} /> Export Story (Markdown)
           </button>
 
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button
               onClick={toggleSound}
-              className={`flex-1 border p-2 text-sm transition-colors flex items-center justify-center gap-2 ${soundEnabled ? 'border-[#14FF00]' : 'border-[#14FF00]/40 opacity-60'}`}
+              className={`flex-1 min-w-[9rem] min-h-11 border p-2 text-sm transition-colors flex items-center justify-center gap-2 ${soundEnabled ? 'border-[#14FF00]' : 'border-[#14FF00]/40 opacity-60'}`}
             >
               {soundEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />} Sound: {soundEnabled ? 'ON' : 'OFF'}
             </button>
             <button
               onClick={toggleTutorial}
-              className={`flex-1 border p-2 text-sm transition-colors flex items-center justify-center gap-2 ${tutorialEnabled ? 'border-[#14FF00]' : 'border-[#14FF00]/40 opacity-60'}`}
+              className={`flex-1 min-w-[9rem] min-h-11 border p-2 text-sm transition-colors flex items-center justify-center gap-2 ${tutorialEnabled ? 'border-[#14FF00]' : 'border-[#14FF00]/40 opacity-60'}`}
             >
               <GraduationCap size={16} /> Tutorial: {tutorialEnabled ? 'ON' : 'OFF'}
             </button>
             <button
               onClick={toggleHints}
-              className={`flex-1 border p-2 text-sm transition-colors flex items-center justify-center gap-2 ${hintsEnabled ? 'border-[#14FF00]' : 'border-[#14FF00]/40 opacity-60'}`}
+              className={`flex-1 min-w-[9rem] min-h-11 border p-2 text-sm transition-colors flex items-center justify-center gap-2 ${hintsEnabled ? 'border-[#14FF00]' : 'border-[#14FF00]/40 opacity-60'}`}
             >
               <HelpCircle size={16} /> Hints: {hintsEnabled ? 'ON' : 'OFF'}
             </button>
@@ -352,7 +359,7 @@ export default function DataTab() {
 
           <button
             onClick={handleHardReset}
-            className="border border-red-500 text-red-500 p-2 hover:bg-red-500 hover:text-black transition-colors flex items-center justify-center gap-2 mt-2"
+            className="border border-red-500 text-red-500 p-2 min-h-11 hover:bg-red-500 hover:text-black transition-colors flex items-center justify-center gap-2 mt-2"
           >
             <Trash2 size={18} /> HARD RESET (WIPE DATA)
           </button>

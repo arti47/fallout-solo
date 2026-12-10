@@ -48,7 +48,7 @@ export default function Step6Description() {
         <div>
           <div className="flex justify-between items-center mb-1">
             <label className="opacity-80 font-bold">NAME</label>
-            <button onClick={() => setLocalName(getRandomItem(RANDOM_NAMES))} className="hover:text-white transition-colors"><Dices size={16} /></button>
+            <button onClick={() => setLocalName(getRandomItem(RANDOM_NAMES))} aria-label="Roll a different name" className="hover:text-white transition-colors min-w-11 min-h-11 -m-2 inline-flex items-center justify-center"><Dices size={16} /></button>
           </div>
           <input 
             type="text" 
@@ -63,7 +63,7 @@ export default function Step6Description() {
         <div>
           <div className="flex justify-between items-center mb-1">
             <label className="opacity-80 font-bold">APPEARANCE</label>
-            <button onClick={() => setAppearance(getRandomItem(RANDOM_APPEARANCES))} className="hover:text-white transition-colors"><Dices size={16} /></button>
+            <button onClick={() => setAppearance(getRandomItem(RANDOM_APPEARANCES))} aria-label="Roll a different appearance" className="hover:text-white transition-colors min-w-11 min-h-11 -m-2 inline-flex items-center justify-center"><Dices size={16} /></button>
           </div>
           <input 
             type="text" 
@@ -78,7 +78,7 @@ export default function Step6Description() {
         <div>
           <div className="flex justify-between items-center mb-1">
             <label className="opacity-80 font-bold">PERSONALITY</label>
-            <button onClick={() => setPersonality(getRandomItem(RANDOM_PERSONALITIES))} className="hover:text-white transition-colors"><Dices size={16} /></button>
+            <button onClick={() => setPersonality(getRandomItem(RANDOM_PERSONALITIES))} aria-label="Roll a different personality" className="hover:text-white transition-colors min-w-11 min-h-11 -m-2 inline-flex items-center justify-center"><Dices size={16} /></button>
           </div>
           <input 
             type="text" 
@@ -93,7 +93,7 @@ export default function Step6Description() {
         <div>
           <div className="flex justify-between items-center mb-1">
             <label className="opacity-80 font-bold">MOTIVATION</label>
-            <button onClick={() => setMotivation(getRandomItem(RANDOM_MOTIVATIONS))} className="hover:text-white transition-colors"><Dices size={16} /></button>
+            <button onClick={() => setMotivation(getRandomItem(RANDOM_MOTIVATIONS))} aria-label="Roll a different motivation" className="hover:text-white transition-colors min-w-11 min-h-11 -m-2 inline-flex items-center justify-center"><Dices size={16} /></button>
           </div>
           <input 
             type="text" 
