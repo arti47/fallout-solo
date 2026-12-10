@@ -58,10 +58,10 @@ export default function StatsTab() {
         {(perks.length > 0 || injuries.length > 0) && (
           <div className="col-span-2 text-xs space-y-1 border-t border-[#14FF00]/30 pt-2">
             {perks.length > 0 && (
-              <div>PERKS: <span className="text-white normal-case">{perks.map(p => p.rank > 1 ? `${p.name} (R${p.rank})` : p.name).join(', ')}</span></div>
+              <div data-bot="perks" data-bot-names={perks.map(p => p.name).join('|')} data-bot-count={perks.length}>PERKS: <span className="text-white normal-case">{perks.map(p => p.rank > 1 ? `${p.name} (R${p.rank})` : p.name).join(', ')}</span></div>
             )}
             {injuries.length > 0 && (
-              <div className="text-red-400">INJURIES: <span className="normal-case">{injuries.join(' • ')}</span></div>
+              <div className="text-red-400" data-bot="injuries" data-bot-count={injuries.length} data-bot-list={injuries.join('|')}>INJURIES: <span className="normal-case">{injuries.join(' • ')}</span></div>
             )}
           </div>
         )}
@@ -125,7 +125,13 @@ export default function StatsTab() {
       {/* Skills */}
       <div>
         <h3 className="border-b-2 border-[#14FF00] mb-2 font-bold tracking-widest text-lg">SKILLS</h3>
-        <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+        <div
+          className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm"
+          data-bot="skills"
+          data-bot-ranks={skills.map(k => `${k.name}:${k.rank}${k.isTag ? '*' : ''}`).join('|')}
+          data-bot-tags={skills.filter(k => k.isTag).length}
+          data-bot-total={skills.reduce((n, k) => n + k.rank, 0)}
+        >
           {skills.map((skill) => (
             <div key={skill.name} className="flex justify-between items-center">
               <span className={skill.isTag ? 'text-white' : 'opacity-80'}>

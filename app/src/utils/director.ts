@@ -107,10 +107,17 @@ export const nextStep = (s: GameState): DirectorStep => {
   }
 
   if (s.combatActive) {
+    // Surviving an Injury leaves you on 1 HP — the book restores nothing at
+    // all (pg.227), so the app is already being generous. The danger is that
+    // the next blow puts you straight back on the Death panel, so when you are
+    // one hit from going down again, say out loud that walking away wins too.
+    const onTheBrink = s.hp * 4 <= Math.max(1, s.maxHp - s.rads);
     return {
       kind: 'inCombat',
-      label: 'Tap a foe to attack it',
-      why: 'Or pick Talk Down or Flee below — both are real ways to win.'
+      label: onTheBrink ? 'One more hit will drop you — get out' : 'Tap a foe to attack it',
+      why: onTheBrink
+        ? 'Retreat and Talk Down both END the fight and both count as winning it. You keep what you have; the Wasteland will still be here tomorrow.'
+        : 'Or pick Talk Down or Flee below — both are real ways to win.'
     };
   }
 

@@ -410,6 +410,21 @@ module.exports = {
     // dead end on any actual screen.
     { kind: "dead-end", screen: "^server 404" },
 
+    // Settled, with the owner: the game's vocabulary stays. HP, Supplies,
+    // Dweller, TN, Threat and the rest are the words the rulebook uses, the
+    // Codex carries the whole book searchably, and a glossary that defined
+    // them inline would be a different product. Two things were tried and
+    // measured before accepting it: opening the per-screen "What to do here"
+    // panel on first visit did NOT help — those panels say what to DO, not
+    // what words mean, so the count went UP (99 -> 101) — and at 200% text the
+    // expanded panel pushed every control on the Data tab below the fold,
+    // which is a worse problem than the one it was meant to fix.
+    //
+    // Accepted as a note rather than silenced outright: the count is still
+    // worth watching, because a sharp rise means the app has grown new jargon
+    // rather than that the game has.
+    { kind: "jargon" },
+
     // Not an app fault: the check bumps sw.js through a Playwright route, but a
     // service worker's own update fetch bypasses page routes, so the browser
     // re-fetches an identical file and installs nothing. Verified by counting

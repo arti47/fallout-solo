@@ -93,6 +93,29 @@ module.exports = [
     replace: '"data-bot-s":1+',
   },
   {
+    id: "no-injury-at-zero-hp",
+    rule: "health.injury",
+    file: "assets/index-*.js",
+    // Being reduced to 0 HP also Suffers an Injury (pg.227). This drops the
+    // Injury on the floor instead of recording it.
+    //
+    // The first attempt shifted the header's count ("data-bot-injuries":-1+)
+    // and was MISSED — rightly. The check compares the count before and after
+    // going down, and a constant offset moves both readings equally, so the
+    // difference is unchanged. A relative check cannot be broken by an offset;
+    // break the behaviour it measures.
+    find: "addInjury:t=>e(e=>({injuries:[...e.injuries,t]",
+    replace: "addInjury:t=>e(e=>({injuries:e.injuries",
+  },
+  {
+    id: "three-tag-skills",
+    rule: "create.skills",
+    file: "assets/index-*.js",
+    // Creation Tags exactly two Skills (pg.64-68).
+    find: '"data-bot-tags":',
+    replace: '"data-bot-tags":1+',
+  },
+  {
     id: "rads-ignore-max-hp",
     rule: "health.rads",
     file: "assets/index-*.js",

@@ -238,6 +238,49 @@ function loot(end) {
   return [];
 }
 
+/** Stage 3 (pg.64-68): a G.O.A.T. result sets the ranks, Intelligence buys that
+ *  many more, no rank goes above 5, and exactly two Skills are Tagged.
+ *  Which G.O.A.T. template you rolled is not on screen, so the total cannot be
+ *  pinned down; the caps and the Tag count can. */
+function skills(sk) {
+  if (!sk) return [];
+  const out = [];
+  const tags = num(sk.tags);
+  if (tags !== null && tags !== 2) {
+    out.push({ rule: "create.skills", type: "rules",
+      message: `${tags} Skill(s) are Tagged; creation Tags exactly 2` });
+  }
+  const over = String(sk.ranks || "").split("|").map((x) => x.trim()).filter(Boolean)
+    .map((x) => { const [name, rest] = x.split(":"); return { name, rank: parseInt(rest, 10) }; })
+    .filter((x) => Number.isFinite(x.rank) && x.rank > 5);
+  if (over.length) {
+    out.push({ rule: "create.skills", type: "rules",
+      message: `${over.map((x) => `${x.name} is Rank ${x.rank}`).join(", ")}; no Skill may exceed Rank 5 at creation` });
+  }
+  return out;
+}
+
+/** Reduced to 0 HP, you also Suffer an Injury (pg.227). */
+function injuryTaken(before, after) {
+  const b = num(before), a = num(after);
+  if (b === null || a === null) return [];
+  if (a > b) return [];
+  return [{ rule: "health.injury", type: "rules",
+    message: `Dropped to 0 HP but the Injuries list still holds ${a}; reaching 0 HP also Suffers an Injury` }];
+}
+
+/** An irradiated Location costs 1 Radiation Damage after any Safe Action
+ *  (pg.111). `before` / `after` are the header's readings either side. */
+function irradiatedAction(before, after) {
+  if (!before || !after) return [];
+  if (String(before.irradiated) !== "true") return [];
+  const r0 = num(before.rads), r1 = num(after.rads);
+  if (r0 === null || r1 === null) return [];
+  if (r1 > r0) return [];
+  return [{ rule: "round.irradiated", type: "rules",
+    message: `A Safe Action completed on an irradiated square, but Rads stayed at ${r1}; the book charges 1` }];
+}
+
 /** Things that must always hold, from the vitals the header shows. */
 function vitals(v) {
   if (!v) return [];
@@ -275,4 +318,4 @@ function travel(before, after) {
   return [];
 }
 
-module.exports = { num, resolve, roll, vitals, travel, difficultyFrozen, oppose, opposeDefeats, stageOrder, travelAdjacent, creation, oneAction, loot, ROLL_RULES, VITALS_RULES };
+module.exports = { num, resolve, roll, vitals, travel, difficultyFrozen, oppose, opposeDefeats, stageOrder, travelAdjacent, creation, skills, injuryTaken, irradiatedAction, oneAction, loot, ROLL_RULES, VITALS_RULES };
