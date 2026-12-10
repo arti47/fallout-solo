@@ -77,6 +77,15 @@ interface PendingRoll {
    *  every modifier that may legitimately shift it. 0 for non-Oppose actions. */
   baseDifficulty: number;
   rerolled: boolean;
+  /** Every documented reason this Difficulty was REDUCED, one entry per -1.
+   *  The book lets Perks, Combat States and weapon mods lower a Difficulty
+   *  (Finesse pg.154, Armor Piercing pg.168, Moment of Silence), so "buffs only
+   *  ever raise it" is not true; naming each reduction lets a checker allow
+   *  exactly the ones the app can account for and no more. */
+  diffMods: string[];
+  /** The dice as they stood before an AP re-roll, so the bots can check that
+   *  exactly one — the worst — was replaced (pg.146). */
+  beforeReroll?: number[];
 }
 
 interface CombatViewProps {
@@ -138,6 +147,14 @@ export default function CombatView({ onExit, initialAction = 'Oppose' }: CombatV
   // A Combat State's full wording is reference, not instruction: collapsed so
   // the foes and the action buttons stay on the first screen of a phone.
   const [stateOpen, setStateOpen] = useState(false);
+  // The last Endure test. It used to exist only as a line in the combat log,
+  // so a player could not see the dice they had just rolled to soak a hit —
+  // and the bots could not referee it at all.
+  const [endureRoll, setEndureRoll] = useState<
+    { rolls: number[]; tn: number; crit: number; difficulty: number; damage: number;
+      successes: number; complications: number; passed: boolean; skill: string;
+      mods: string[] } | null
+  >(null);
   // The foes' beat: how many actions are queued, and the pacing timer holding
   // them, so the screen always has something on it and a way to hurry it along.
   const [pendingFoeActions, setPendingFoeActions] = useState(1);
@@ -247,6 +264,12 @@ export default function CombatView({ onExit, initialAction = 'Oppose' }: CombatV
         attribute: sol.attr, skillName: sol.skill, difficulty: endureDiff
       }, special.L);
       addCombatLog(`ENDURE (${sol.skill}, diff ${endureDiff}): rolled ${outcome.rolls.join(', ')} → ${outcome.passed ? 'SUCCESS' : 'FAILURE'}`);
+      setEndureRoll({
+        rolls: outcome.rolls, tn: outcome.targetNumber, crit: outcome.critThreshold,
+        difficulty: endureDiff, damage: dmg.amount, successes: outcome.successes,
+        complications: outcome.complications, passed: outcome.passed, skill: sol.skill,
+        mods: endurePerks.delta < 0 ? endurePerks.labels : []
+      });
       if (outcome.excess > 0) updateAp(1);
       if (outcome.complications > 0) {
         const injury = rollInjury();
@@ -470,6 +493,7 @@ export default function CombatView({ onExit, initialAction = 'Oppose' }: CombatV
 
     let difficulty = 0;
     let baseDifficulty = 0;          // before target buffs and Perks (for the bots' referee)
+    const diffMods: string[] = [];   // every documented -1, named (see PendingRoll)
     const sol = action === 'Oppose' || action === 'Slaughter'
       ? WEAPON_SOLUTIONS[weaponIdx]
       : ACTION_SOLUTIONS[action][Math.min(solutionIdx, ACTION_SOLUTIONS[action].length - 1)];
@@ -514,6 +538,7 @@ export default function CombatView({ onExit, initialAction = 'Oppose' }: CombatV
     }
     if (stateName.includes('Moment of Silence') && (action === 'De-escalate' || action === 'Retreat')) {
       difficulty = Math.max(0, difficulty - 1);
+      diffMods.push('Moment of Silence: -1 to De-escalate and Retreat');
     }
     // Perks that change this Difficulty automatically (Animal Friend, Awareness…).
     const pm = perkDifficulty(perks, {
@@ -523,6 +548,7 @@ export default function CombatView({ onExit, initialAction = 'Oppose' }: CombatV
     if (pm.delta !== 0) {
       difficulty = Math.max(0, difficulty + pm.delta);
       pm.labels.forEach(l => addCombatLog(l));
+      if (pm.delta < 0) diffMods.push(...pm.labels);
     }
 
     // Try Your Luck (1 LP) is the only pre-roll spend; AP re-roll comes after.
@@ -539,16 +565,17 @@ export default function CombatView({ onExit, initialAction = 'Oppose' }: CombatV
       special.L
     );
     setTryLuck(false);
-    setPendingRoll({ outcome, action, targetId, sol, difficulty, baseDifficulty, rerolled: false });
+    setPendingRoll({ outcome, action, targetId, sol, difficulty, baseDifficulty, diffMods, rerolled: false });
     setPhase('reveal');
   };
 
   const rerollAttack = () => {
     if (!pendingRoll || pendingRoll.rerolled || ap < 1) return;
     updateAp(-1);
+    const before = [...pendingRoll.outcome.rolls];
     const next = rerollWorstDie(pendingRoll.outcome, pendingRoll.difficulty);
     addCombatLog(`Re-rolled worst die (1 AP): ${next.rolls.join(', ')} → ${next.passed ? 'PASSED' : 'FAILED'}`);
-    setPendingRoll({ ...pendingRoll, outcome: next, rerolled: true });
+    setPendingRoll({ ...pendingRoll, outcome: next, rerolled: true, beforeReroll: before });
   };
 
   /** Applies the revealed roll's consequences, then hands off to foes. */
@@ -1014,6 +1041,28 @@ export default function CombatView({ onExit, initialAction = 'Oppose' }: CombatV
         </div>
       )}
 
+      {/* ---------- THE LAST ENDURE ---------- */}
+      {endureRoll && (
+        <div
+          className={`border rounded-sm p-2 text-xs normal-case ${endureRoll.passed ? 'border-[#14FF00]/60 text-[#14FF00]' : 'border-red-500/60 text-red-400'}`}
+          data-bot="endure-result"
+          data-bot-rolls={endureRoll.rolls.join(',')}
+          data-bot-tn={endureRoll.tn}
+          data-bot-crit={endureRoll.crit}
+          data-bot-difficulty={endureRoll.difficulty}
+          data-bot-damage={endureRoll.damage}
+          data-bot-successes={endureRoll.successes}
+          data-bot-complications={endureRoll.complications}
+          data-bot-passed={String(endureRoll.passed)}
+          data-bot-action="Endure"
+          data-bot-diffmods={endureRoll.mods.join('|')}
+        >
+          <span className="font-bold uppercase">Endure ({endureRoll.skill})</span>
+          {' '}— rolled {endureRoll.rolls.join(', ')} vs {endureRoll.tn}, difficulty {endureRoll.difficulty} ({endureRoll.damage} Damage)
+          {' → '}<span className="font-bold">{endureRoll.passed ? 'SOAKED' : 'TAKEN'}</span>
+        </div>
+      )}
+
       {/* ---------- LOG (collapsible) ---------- */}
       <div className="border border-[#14FF00]/50 rounded-sm bg-[#051a05]">
         <button onClick={() => setLogOpen(!logOpen)} className="w-full flex justify-between items-center px-3 py-2 text-xs font-bold hover:bg-[#14FF00]/10">
@@ -1051,6 +1100,9 @@ export default function CombatView({ onExit, initialAction = 'Oppose' }: CombatV
               data-bot-tryluck={String(pendingRoll.outcome.tryLuck)}
               data-bot-action={pendingRoll.action}
               data-bot-basediff={pendingRoll.baseDifficulty}
+              data-bot-diffmods={pendingRoll.diffMods.join('|')}
+              data-bot-rerolled={String(pendingRoll.rerolled)}
+              data-bot-wasrolls={(pendingRoll.beforeReroll ?? []).join(',')}
             >{ACTION_META[pendingRoll.action].label} · diff {pendingRoll.difficulty} · {pendingRoll.sol.skill}</div>
             <div className="flex justify-center gap-3">
               {pendingRoll.outcome.rolls.map((r, i) => {
@@ -1073,7 +1125,7 @@ export default function CombatView({ onExit, initialAction = 'Oppose' }: CombatV
                   <span className="block text-sm opacity-70">{pendingRoll.outcome.successes}/{pendingRoll.difficulty} successes{pendingRoll.outcome.complications > 0 ? ` · ${pendingRoll.outcome.complications} complication` : ''}</span>
                 </div>
                 {!pendingRoll.rerolled && !pendingRoll.outcome.passed && ap >= 1 && (
-                  <button onClick={rerollAttack} className="w-full border border-amber-400 text-amber-400 rounded-sm p-2 text-sm hover:bg-amber-400 hover:text-black flex items-center justify-center gap-2">
+                  <button onClick={rerollAttack} data-bot="reroll" data-bot-rolls={pendingRoll.outcome.rolls.join(',')} className="w-full border border-amber-400 text-amber-400 rounded-sm p-2 text-sm hover:bg-amber-400 hover:text-black flex items-center justify-center gap-2">
                     <RotateCcw size={14} /> Re-roll worst die (1 AP)
                   </button>
                 )}

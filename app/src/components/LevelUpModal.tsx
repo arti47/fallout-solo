@@ -134,6 +134,23 @@ export default function LevelUpModal({ onClose }: Props) {
                   <button
                     onClick={() => take(perk)}
                     disabled={!available}
+                    data-bot="perk"
+                    data-bot-name={perk.name}
+                    data-bot-req={requirementText(perk)}
+                    data-bot-rank={rank}
+                    data-bot-maxranks={perk.ranks === Infinity ? 'Unlimited' : perk.ranks}
+                    data-bot-available={String(available)}
+                    /* The attributes and Level this very decision was made
+                       against, so a checker never has to read them from a
+                       sheet this modal is covering (and so cannot go stale). */
+                    data-bot-s={special.S}
+                    data-bot-p={special.P}
+                    data-bot-e={special.E}
+                    data-bot-c={special.C}
+                    data-bot-i={special.I}
+                    data-bot-a={special.A}
+                    data-bot-l={special.L}
+                    data-bot-level={level}
                     className="border border-[#14FF00] px-3 py-1 text-sm hover:bg-[#14FF00] hover:text-black disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-[#14FF00] shrink-0"
                   >
                     Take

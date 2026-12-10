@@ -504,12 +504,17 @@ export const useGameState = create<GameState>()(
           : [...state.perks, { name, rank: 1 }];
         // Perks with an immediate, choice-free effect apply here (Life Giver).
         const bonusMaxHp = perkOnTakeMaxHp(name);
+        const newMaxHp = state.maxHp + bonusMaxHp;
+        // The bonus HP still cannot take you past the Rads-reduced maximum. Once
+        // Rads meet or exceed max HP that maximum is floored at 1, so handing
+        // over the raw +3 left the Dweller on 4 HP out of 1.
+        const radCappedMaxHp = Math.max(1, newMaxHp - state.rads);
         return {
           perks,
           xp: state.xp - 1,
           level: state.level + 1,
-          maxHp: state.maxHp + bonusMaxHp,
-          hp: state.hp + bonusMaxHp,
+          maxHp: newMaxHp,
+          hp: Math.min(state.hp + bonusMaxHp, radCappedMaxHp),
           journalText: state.journalText + `\n[SYSTEM] Level Up! Gained Perk: ${name}. Now Level ${state.level + 1}.${bonusMaxHp ? ` (+${bonusMaxHp} Max HP)` : ''}\n`
         };
       }),

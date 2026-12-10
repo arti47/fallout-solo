@@ -455,5 +455,10 @@ export const CLEAR_BLOCKER_TABLE: ClearBlockerResult[] = [
   { range: [51, 999], name: 'True Victory', effect: 'You succeed at your Quest without compromise. Write a final journal entry about the moment you realize you have done what no one else could.' }
 ];
 
-export const rollClearBlocker = (characterLevel: number): ClearBlockerResult =>
-  fromRange(CLEAR_BLOCKER_TABLE, roll(20) + characterLevel);
+/** d20 + character Level on the Clear Blocker table (pg.151). The raw die and
+ *  the total ride along so the play bots can re-derive which band was hit. */
+export const rollClearBlocker = (characterLevel: number): ClearBlockerResult & { die: number; total: number } => {
+  const die = roll(20);
+  const total = die + characterLevel;
+  return { ...fromRange(CLEAR_BLOCKER_TABLE, total), die, total };
+};
