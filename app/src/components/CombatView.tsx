@@ -958,7 +958,7 @@ export default function CombatView({ onExit, initialAction = 'Oppose' }: CombatV
             <div className="grid grid-cols-2 gap-1">
               {(modeSolutions as CombatSolution[]).map((s, i) => (
                 <button key={i} onClick={() => setSolutionIdx(i)}
-                  className={`border rounded-sm px-2 py-1.5 text-[11px] text-left ${solutionIdx === i ? 'bg-[#14FF00]/20 border-[#14FF00]' : 'border-[#14FF00]/30'}`}>
+                  className={`border rounded-sm px-2 py-2 min-h-11 text-[11px] text-left ${solutionIdx === i ? 'bg-[#14FF00]/20 border-[#14FF00]' : 'border-[#14FF00]/30'}`}>
                   {s.label} · TN {solutionTn(s)}
                 </button>
               ))}

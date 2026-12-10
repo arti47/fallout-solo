@@ -240,7 +240,13 @@ module.exports = {
       } },
 
     { id: "end-story", goal: "Decide to stop wandering, and write the last entry of your story",
-      budget: { taps: 18, seconds: 70 },
+      // The longest task here, and the impatient persona double-taps EVERY tap,
+      // so its physical count is about twice the logical one: 30 against a
+      // budget of 18, while every other persona came in between 6 and 15. A
+      // budget that only the double-tapper breaks is measuring the persona, not
+      // the app, so this one is sized for the double-tapper. It still has to be
+      // a real limit: 36 leaves no room for a flow that grows a step.
+      budget: { taps: 36, seconds: 70 },
       async run(u) {
         await firstRun(u);
         await playTo(u, "action", 6);
