@@ -11,8 +11,12 @@ export default function Layout() {
   const {
     hp, maxHp, rads, ap, maxAp, luck, maxLuck, combatActive,
     supplies, caps, level, xp, round, day, stage, currentSector, inDanger,
-    actionsThisRound
+    actionsThisRound, sectorData, injuries
   } = useGameState();
+
+  // Whether this square is irradiated: a Safe Action here costs 1 Rad
+  // (pg.111), which the bots check against the Rads in this same header.
+  const irradiated = !!sectorData[currentSector]?.truths?.some(t => t.startsWith('Irradiated'));
 
   const navItems = [
     { name: 'Round', path: '/round', icon: Compass },
@@ -54,6 +58,8 @@ export default function Layout() {
           data-bot-danger={String(inDanger)}
           data-bot-combat={String(combatActive)}
           data-bot-actions={actionsThisRound.join('|')}
+          data-bot-irradiated={String(irradiated)}
+          data-bot-injuries={injuries.length}
         >
           <span className="uppercase">HP {hp}/{Math.max(1, maxHp - rads)}</span>
           <span className="uppercase">AP {ap}/{maxAp}</span>

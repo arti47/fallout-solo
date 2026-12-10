@@ -13,6 +13,14 @@ const wait = (ctx, ms = 120) => ctx.page.waitForTimeout(ms);
 /** The header's readings: HP, AP, LP, Supplies, Caps, Level, XP, Round, stage… */
 const vitals = (ctx) => ctx.screen.read("vitals");
 
+/** Reads the header and, while the Dweller is still standing, remembers the
+ *  Injury count — the baseline for "reaching 0 HP also Suffers an Injury". */
+async function watch(ctx, bot) {
+  const v = await vitals(ctx);
+  if (v && Number(v.hp) > 0) bot._upInjuries = v.injuries;
+  return v;
+}
+
 /** At 0 HP the Death panel covers everything, combat included (pg.97): the
  *  player decides whether this Injury kills them. A bot keeps the story going —
  *  it lives on, or spends every Luck Point on a Miraculous Escape. Returns true
@@ -31,6 +39,7 @@ async function survive(ctx, bot) {
   // straight back here. Grit it out once or twice, then take the Miraculous
   // Escape the rules keep for exactly this (pg.97/218) rather than loop.
   bot._revives = (bot._revives || 0) + 1;
+  const hurtBefore = bot._upInjuries;
   const canEscape = (await ctx.screen.all("death-escape")).some((b) => !b.disabled);
   let escaped = false;
   if ((bot.style === "cautious" || bot._revives >= 3) && canEscape) {
@@ -54,6 +63,10 @@ async function survive(ctx, bot) {
   // Surviving must leave you alive (pg.97/218).
   await ctx.verify(bot, "health.survive",
     v && Number(v.hp) <= 0 ? [{ type: "rules", message: `Survived the Injury but HP is still ${v.hp}` }] : []);
+  // …and reaching 0 HP Suffers an Injury (pg.227). The count rides in the
+  // header, which stays on screen behind the Death panel — the character
+  // sheet does not.
+  if (hurtBefore != null && v) await ctx.verify(bot, "health.injury", ref.injuryTaken(hurtBefore, v.injuries));
   return true;
 }
 
@@ -107,7 +120,7 @@ async function fight(ctx, bot, maxTurns = 60) {
   let wayIndex = 0;
   bot._revives = 0;                 // patience for being knocked down, per fight
   for (let turn = 0; turn < maxTurns; turn++) {
-    const v = await vitals(ctx);
+    const v = await watch(ctx, bot);
     if (!v || v.combat !== "true") return;
 
     // Dropping to 0 HP mid-fight puts the Death panel over the board.
@@ -234,7 +247,7 @@ async function fight(ctx, bot, maxTurns = 60) {
 
 /** One beat of play: do what the Director says, then clear up after it. */
 async function beat(ctx, bot) {
-  const before = await vitals(ctx);
+  const before = await watch(ctx, bot);
   // Remember the stage we are on, so the sequence can be checked for the
   // book's Travel -> Encounter -> Action -> Journaling order.
   if (before && before.stage) {
@@ -286,6 +299,9 @@ async function beat(ctx, bot) {
   await resolveTest(ctx, bot);
   await settleScreen(ctx, bot);
 
+  if (kind === "openAction" && before && before.irradiated === "true") {
+    await ctx.verify(bot, "round.irradiated", ref.irradiatedAction(before, await vitals(ctx)));
+  }
   if (kind === "travel") {
     const after = await vitals(ctx);
     await ctx.verify(bot, "round.travel-cost", ref.travel(before, after));

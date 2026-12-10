@@ -84,6 +84,8 @@ module.exports = {
         await ctx.verify(p, "create.special", made.special);
         await ctx.verify(p, "create.luck-points", made.luck);
       }
+      const sk = await ctx.screen.read("skills");
+      if (sk) await ctx.verify(p, "create.skills", ref.skills(sk));
       // Back to the Round tab, where play happens.
       await ctx.screen.tap("nav-round", { timeout: 800 }).catch(() => {});
       await F.wait(ctx, 400);

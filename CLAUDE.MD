@@ -603,13 +603,42 @@ a comment saying why; `LevelUpModal`'s is a click handler), and the rest are six
 assignment, one `exhaustive-deps` warning and two deliberate `setState`-in-effect calls for the
 dice pacing.
 
-Still gaps (7): `create.skills`, `test.ap-reroll`, `health.injury`, `health.endure`,
-`round.irradiated`, `quest.blocker`, `growth.perk`. `health.endure` turned out **not** to be a
-one-tag job: the Endure test resolves into the combat log rather than a roll-result panel, so its
-dice are not on screen at all. Two need a bot to go somewhere it currently does not (buy an AP
-re-roll; reach the Main Quest Blocker, which realistically needs seeded state), and proving the
-*wizard* enforces the creation rules needs a second setup flow that walks all seven stages by
-hand.
+**Third pass (27 → 30 checked, none idle) — and it found a real bug**
+- **Reaching 0 HP outside combat Suffered no Injury.** Combat damage goes through
+  `applyDamageToPlayer`, which rolls one; travel damage (−2 HP for no Supplies), consequence
+  damage and the Explore mishap all called `updateHp(-n)` raw and skipped it. The book does not
+  limit Injuries to combat: *"When your character Suffers enough Damage to be reduced to 0 HP, they
+  will also Suffer an Injury"* (pg.227). All three now go through a shared `sufferDamage()`.
+- `create.skills`, `health.injury` and `round.irradiated` are checked (the sheet carries
+  `data-bot="skills"` and `data-bot="perks"`, and the header carries `data-bot-injuries` and
+  `data-bot-irradiated`).
+- **My first `health.injury` check measured nothing** and fired seven false failures: it compared
+  Injury counts either side of the Death panel, but the Injury is Suffered when the damage lands,
+  *before* the panel appears. It now baselines against the last reading taken while the Dweller was
+  still standing. *Check that a window actually contains the event before trusting what it says.*
+- The Injury count had to move into the **header**: the first version read the character sheet,
+  which the Death panel covers, so the rule sat permanently unexercised.
+
+**The two open design questions, settled**
+- **"Live on" at 1 HP is correct — no rules change.** The book restores nothing at all on surviving
+  an Injury (pg.227), so 1 HP is already generous. The real fault was guidance: at 1 HP mid-fight
+  the Director still said "Tap a foe to attack it". It now says **"One more hit will drop you — get
+  out"** once HP is within a quarter of the maximum, naming Retreat and Talk Down, which both end
+  a fight and both count as winning it.
+- **Jargon is accepted, after a fix was tried and measured.** Opening the per-screen "What to do
+  here" panel on first visit was implemented on the theory it would explain the words. It did not:
+  the count went **99 → 101**, because those panels say what to DO, not what words mean — and at
+  200% text the expanded panel pushed every control on the Data tab below the fold, a fresh
+  `dead-end` fail of the same kind already fixed twice. Reverted, and `jargon` is accepted in
+  `ux.accept` with that measurement recorded. **Ease is now 100/100 with 4 warnings.**
+
+Still gaps (4): `test.ap-reroll` and `quest.blocker` need a bot to go somewhere it currently does
+not (buy an AP re-roll; reach the Main Quest Blocker, which realistically needs seeded state).
+`health.endure` is not a one-tag job: the Endure test resolves into the combat log rather than a
+roll-result panel, so its dice are not on screen at all. `growth.perk` needs the referee to hold
+its own copy of all 41 Perks' Requirements, and the rulebook's Perk table is OCR-mangled in
+`Data/7.md` — transcribing it would produce a referee LESS reliable than the app it checks, and
+reading the app's own `perks.ts` would make the check circular.
 
 ```
 npx play-bots doctor     # setup, rules inventory, mutants, UX tasks

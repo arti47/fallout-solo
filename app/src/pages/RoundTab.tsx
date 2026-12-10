@@ -33,6 +33,27 @@ import { renderTokens } from '../utils/tokens';
 import { Footprints, Zap, Swords, Book, ChevronRight, ChevronDown, Dices, MessageCircle, Brain, Wind, PlusCircle, AlertTriangle, ShieldCheck, Compass, Flag, HelpCircle, Sparkles } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
+
+/** Damage from outside combat — travel, consequences, a wrong turn.
+ *
+ *  "When your character Suffers enough Damage to be reduced to 0 HP, they will
+ *  also Suffer an Injury" (pg.227). The book does not restrict that to combat,
+ *  but only CombatView's applyDamageToPlayer honoured it, so being worn down to
+ *  0 on the road cost no Injury at all. Every non-combat source goes through
+ *  here instead.
+ *
+ *  Returns the Injury description when one was Suffered, for the caller's note. */
+const sufferDamage = (amount: number): string | null => {
+  const s = useGameState.getState();
+  const wasUp = s.hp > 0;
+  s.updateHp(-amount);
+  if (!wasUp || useGameState.getState().hp > 0) return null;
+  const inj = rollInjury();
+  useGameState.getState().addInjury(inj.description);
+  useGameState.getState().appendJournal(`Reduced to 0 HP — INJURY: ${inj.description}`);
+  return inj.description;
+};
+
 const IMPASSABLE = [3, 8, 21, 24];
 const EDGE_SQUARES = [1, 2, 4, 5, 6, 10, 11, 15, 16, 20, 22, 23, 25];
 const VAULT_SQUARE = 13;
@@ -157,8 +178,8 @@ function ActionResolver({ action, onDone, onFoes }: { action: GameAction; onDone
     const dmgMatch = t.match(/suffer (\d+) damage/) ?? t.match(/lose (\d+) ?hp/);
     if (dmgMatch) {
       const n = Number(dmgMatch[1]);
-      updateHp(-n);
-      applied.push(`-${n} HP`);
+      const inj = sufferDamage(n);
+      applied.push(`-${n} HP${inj ? ` · INJURY: ${inj}` : ''}`);
     }
     if (/spend 1 supply|supplies is spoiled|reduce the number received by 1/.test(t)) {
       updateSupplies(-1);
@@ -323,8 +344,8 @@ function ActionResolver({ action, onDone, onFoes }: { action: GameAction; onDone
           updateSupplies(-1);
           notes.push('Lost your way: -1 Supply (auto — sparing your health).');
         } else {
-          updateHp(-1);
-          notes.push('Lost your way with empty packs: -1 HP.');
+          const inj = sufferDamage(1);
+          notes.push(`Lost your way with empty packs: -1 HP.${inj ? ` INJURY: ${inj}` : ''}`);
         }
       }
       if (action.name === 'Trade') {
@@ -984,7 +1005,7 @@ export default function RoundTab() {
     round, day, stage, inDanger, currentEncounter, currentSector, sectorData,
     supplies, hp, luck, xp, mainQuest, scavengedThisRound, sideQuests, journalEntries,
     setStage, setDanger, setEncounter, completeRound, setCurrentSector,
-    updateSectorData, updateSupplies, updateHp, updateRads, updateLuck, updateXp,
+    updateSectorData, updateSupplies, updateRads, updateLuck, updateXp,
     appendJournal, setMainQuest, level, setSideQuestStatus,
     startCombat, setCombatState, updateCaps, addGear, combatActive, perks,
     encounterFoes, encounterExtras, encounterDanger, setEncounterScene, markActionTaken
@@ -1085,8 +1106,8 @@ export default function RoundTab() {
     if (supplies >= 1) {
       updateSupplies(-1);
     } else {
-      updateHp(-2);
-      appendJournal('No supplies for the road — the hunger takes its toll. (-2 HP)');
+      const inj = sufferDamage(2);
+      appendJournal(`No supplies for the road — the hunger takes its toll. (-2 HP)${inj ? ` INJURY: ${inj}` : ''}`);
     }
     // Hunter (pg.154): you forage as you go.
     const foraged = perkTravelSupplies(perks);
