@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Download, X, Check } from 'lucide-react';
 import { registerServiceWorker, applyUpdate } from '../pwa/registerSW';
+import { useGameState } from '../store/gameState';
 
 // Pip-Boy themed toasts driven by the service worker lifecycle:
 //  - "New version available" → tap Update to apply it (the page reloads).
@@ -9,6 +10,9 @@ import { registerServiceWorker, applyUpdate } from '../pwa/registerSW';
 export default function UpdateToast() {
   const [needRefresh, setNeedRefresh] = useState(false);
   const [offlineReady, setOfflineReady] = useState(false);
+  // "Ready to play offline" is reassurance about a game you have. On a first
+  // visit there is no game yet, so it only gets in the way of starting one.
+  const hasGame = useGameState((s) => !!s.vault && !!s.mainQuest);
 
   useEffect(() => {
     registerServiceWorker({
@@ -24,7 +28,8 @@ export default function UpdateToast() {
     return () => clearTimeout(t);
   }, [offlineReady]);
 
-  if (!needRefresh && !offlineReady) return null;
+  const showOfflineReady = offlineReady && hasGame;
+  if (!needRefresh && !showOfflineReady) return null;
 
   return (
     <div className="fixed inset-x-0 bottom-4 z-[70] flex justify-center px-4 pointer-events-none">
@@ -43,8 +48,8 @@ export default function UpdateToast() {
           </button>
           <button
             onClick={() => setNeedRefresh(false)}
-            aria-label="Dismiss"
-            className="shrink-0 text-[#14FF00]/60 hover:text-[#14FF00]"
+            aria-label="Dismiss the update notice"
+            className="shrink-0 min-w-11 min-h-11 flex items-center justify-center text-[#14FF00]/60 hover:text-[#14FF00]"
           >
             <X size={20} />
           </button>
@@ -58,8 +63,8 @@ export default function UpdateToast() {
           </div>
           <button
             onClick={() => setOfflineReady(false)}
-            aria-label="Dismiss"
-            className="shrink-0 text-amber-400/60 hover:text-amber-400"
+            aria-label="Dismiss the offline notice"
+            className="shrink-0 min-w-11 min-h-11 flex items-center justify-center text-amber-400/60 hover:text-amber-400"
           >
             <X size={20} />
           </button>

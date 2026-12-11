@@ -174,4 +174,15 @@ module.exports = [
     find: "\"data-bot-die\":",
     replace: "\"data-bot-die\":1+",
   },
+  {
+    id: "quest-goal-is-a-placeholder",
+    rule: "create.quest",
+    file: "assets/index-*.js",
+    // The bug the first-user sweep found, made deterministic: the one-tap start
+    // hands out the placeholder instead of a Goal from the book's table. The
+    // real defect was a die rolled inside a find() predicate, which missed
+    // about a third of the time; this misses every time.
+    find: "\"data-bot-goal\":",
+    replace: "\"data-bot-goal\":\"Unknown Goal\"||",
+  },
 ];

@@ -18,7 +18,15 @@
 // ---------------------------------------------------------------------------
 async function firstRun(u) {
   await u.tap("Play now — roll everything for me");
-  await u.tap("OK", { why: "The app introduces your Dweller and their quest before play starts" });
+  // The intro dialog may already be gone: Escape closes it now (a sweep
+  // finding — it is aria-modal, so Escape has to work), and the personas with
+  // `back` behaviour express "back out of this" by pressing exactly that. Only
+  // reach for OK while there is something to dismiss, or those personas abort
+  // here on a dialog that correctly did what they asked.
+  const introStillOpen = await u.eval(() => !!document.querySelector("[role=dialog]"));
+  if (introStillOpen) {
+    await u.tap("OK", { why: "The app introduces your Dweller and their quest before play starts" });
+  }
 }
 
 /** The game's state, read from the header the way the bots' referee reads it. */
@@ -239,6 +247,71 @@ module.exports = {
         await u.expect("complication", "The rulebook should find the word you typed");
       } },
 
+    // Added after the 2026-12-10 first-user sweep, which could not finish this
+    // journey at all: Stage 3 asks you to "select exactly 2 Tag Skills" and the
+    // control for it was a 16px button with no words in it and no accessible
+    // name, so there was nothing on the screen a person could act on. This task
+    // tags skills BY NAME, so it only passes while that control says what it is.
+    { id: "build-your-own", goal: "Build your own Vault Dweller instead of rolling one",
+      budget: { taps: 34, seconds: 150 },
+      async run(u) {
+        await u.tap("Roll Vault (All Steps)");
+        await u.tap("Next Step");
+        await u.expect("Stage 2", "Rolling the Vault should move you on to S.P.E.C.I.A.L.");
+
+        await u.tap("Balanced", { why: "A newcomer takes the offered spread rather than budgeting 12 points" });
+        await u.tap("Next Step");
+        await u.expect("Stage 3", "A legal spread should let you past S.P.E.C.I.A.L.");
+
+        await u.tap("Roll the G.O.A.T.");
+        // Both of these must be findable by what they DO, not by position.
+        // A quick double tap toggles a tag straight back off, so tag until the
+        // counter agrees rather than assuming one tap per skill.
+        for (const skill of ["Athletics", "Barter", "Medicine", "Repair"]) {
+          if (await u.sees("2/2")) break;
+          await u.tap(`Tag ${skill}`);
+        }
+        await u.expect("2/2", "The screen should show both Tag Skills chosen");
+
+        // Stages 4-6 need nothing from you; walk until the Main Quest asks.
+        // Counting the taps instead would break the moment a stage is added,
+        // and an impatient double-tapper skips one anyway.
+        for (let i = 0; i < 8 && (await u.sees("Next Step")); i++) {
+          await u.tap("Next Step");
+        }
+        await u.expect("Stage 7", "The stages should run through to the Main Quest");
+
+        await u.tap("Randomize Quest");
+        await u.expect("Goal", "You should see the quest you rolled before you commit to it");
+        await u.tap("Enter Wasteland");
+        await u.expect("Do this next", "Building your own Dweller should end up in the game");
+      } },
+
+    // Both halves of this came out of the 2026-12-10 first-user sweep.
+    { id: "keep-my-dweller", goal: "Press Back, and get out of a dialog, without losing your character",
+      budget: { taps: 8, seconds: 60 },
+      async run(u) {
+        await firstRun(u);
+
+        // Escape must get you out of a dialog: it is marked aria-modal, so a
+        // keyboard or screen-reader user has no other way out.
+        await u.tap("Make a Skill Test");
+        await u.eval(() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+        await u.wait(400);
+
+        // The Back gesture used to land on Vault-Tec Registration, which
+        // offered "Play now — roll everything for me" while a save existed:
+        // one tap from overwriting the Dweller, and it read as though the
+        // character had been lost.
+        await u.eval(() => history.back());
+        await u.wait(900);
+        const offered = await u.sees("Play now");
+        if (offered) {
+          u.note('After pressing Back the app offers to roll a new Dweller over the top of this one');
+        }
+        await u.expect("Round", "Back should leave you in your game, not on character creation");
+      } },
+
     { id: "end-story", goal: "Decide to stop wandering, and write the last entry of your story",
       // The longest task here, and the impatient persona double-taps EVERY tap,
       // so its physical count is about twice the logical one: 30 against a
@@ -409,6 +482,10 @@ module.exports = {
     // never as ways on, so a dialog with only an OK reads as a dead end. Kept as
     // "OK" by the owner's decision: it is an acknowledgement, not a step.
     { kind: "dead-end", screen: "SYSTEM ALERT" },
+    // Same dialog, renamed: introducing your character and quest under an
+    // error-style heading was a sweep finding, so the one-way-out accept has
+    // to follow the new title or it silently stops covering anything.
+    { kind: "dead-end", screen: "YOUR STORY BEGINS" },
 
     // Not an app fault either: the page a reload lands on is play-bots' own
     // static server saying "not found", not a screen of this app — see the

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import Layout from './components/Layout';
 import CharacterCreation from './pages/CharacterCreation';
@@ -13,13 +14,41 @@ import { useGameState } from './store/gameState';
 import GlobalModal from './components/GlobalModal';
 import UpdateToast from './components/UpdateToast';
 
+/** Do we have a Dweller yet? The one definition, used by both route guards. */
+function hasDweller(vault: unknown, mainQuest: unknown) {
+  return !!vault && !!mainQuest;
+}
+
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { vault, mainQuest } = useGameState();
-  
-  if (!vault || !mainQuest) {
+
+  if (!hasDweller(vault, mainQuest)) {
     return <Navigate to="/creation" replace />;
   }
-  
+
+  return <>{children}</>;
+}
+
+/** The mirror of ProtectedRoute. The Back gesture from the game lands on
+ *  /creation, which greeted a player who already had a Dweller with
+ *  "PLAY NOW — ROLL EVERYTHING FOR ME" — one tap from overwriting their save,
+ *  and it read as though the character had been lost. Starting over is
+ *  deliberate: Data → SAVE & SETTINGS → HARD RESET.
+ *
+ *  The question is only ever asked ONCE, on arrival. Watching the store
+ *  instead would throw the player out of Stage 7 the instant they generated
+ *  their Main Quest — mid-flow, before they had read it or pressed "Enter
+ *  Wasteland" — because that is the moment a Dweller starts existing. */
+function CreationRoute({ children }: { children: React.ReactNode }) {
+  const [arrivedWithDweller] = useState(() => {
+    const { vault, mainQuest } = useGameState.getState();
+    return hasDweller(vault, mainQuest);
+  });
+
+  if (arrivedWithDweller) {
+    return <Navigate to="/round" replace />;
+  }
+
   return <>{children}</>;
 }
 
@@ -33,10 +62,12 @@ function App() {
         <Route path="/" element={<Navigate to="/stats" replace />} />
         
         <Route path="/creation" element={
-          <div className="h-screen w-screen bg-black text-[#14FF00] p-6 relative">
-            <div className="crt-overlay" />
-            <CharacterCreation />
-          </div>
+          <CreationRoute>
+            <div className="min-h-screen w-screen overflow-y-auto bg-black text-[#14FF00] p-6 relative">
+              <div className="crt-overlay" />
+              <CharacterCreation />
+            </div>
+          </CreationRoute>
         } />
         
         <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>

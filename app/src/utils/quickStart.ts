@@ -13,7 +13,7 @@ import {
   VAULT_EXPERIMENTS, VAULT_POPULATIONS, VAULT_REPUTATIONS, rollVaultNpc,
   GOAT_TEMPLATES, EQUIPMENT_MAPPING, QUEST_GOALS, QUEST_BLOCKERS,
   RANDOM_NAMES, RANDOM_APPEARANCES, RANDOM_PERSONALITIES, RANDOM_MOTIVATIONS,
-  getRandomItem, getRandomValue, rollD20
+  getRandomItem, getRandomValue, rollD20, rollOn
 } from '../data/creationTables';
 
 const REGIONS = [
@@ -82,7 +82,7 @@ export const quickCreateCharacter = (): { name: string; vault: number; goal: str
   const state = useGameState.getState();
 
   // ---- Stage 1: the Vault ----
-  const experiment = VAULT_EXPERIMENTS.find(e => e.roll === rollD20());
+  const experiment = rollOn(VAULT_EXPERIMENTS);
   const popRoll = rollD20();
   const population = VAULT_POPULATIONS.find(p => popRoll >= p.min && popRoll <= p.max);
   const soleSurvivor = popRoll <= 4;   // 1-4 skips Reputation
@@ -110,7 +110,7 @@ export const quickCreateCharacter = (): { name: string; vault: number; goal: str
   const motivation = getRandomItem(RANDOM_MOTIVATIONS);
 
   // ---- Stage 7: the Main Quest ----
-  const goal = QUEST_GOALS.find(g => g.roll === rollD20());
+  const goal = rollOn(QUEST_GOALS);
   const blockerRoll = rollD20();
   const blocker = QUEST_BLOCKERS.find(b => blockerRoll >= b.min && blockerRoll <= b.max);
   const blockerLocation = blocker?.name === 'Unknown Location'

@@ -21,7 +21,7 @@ export default function Layout() {
   const navItems = [
     { name: 'Round', path: '/round', icon: Compass },
     { name: 'Stats', path: '/stats', icon: Activity },
-    { name: 'Inv', path: '/inventory', icon: Backpack },
+    { name: 'Gear', path: '/inventory', icon: Backpack },
     { name: 'Data', path: '/data', icon: Database },
     { name: 'Map', path: '/map', icon: MapIcon },
     { name: 'Journal', path: '/journal', icon: Book },
@@ -70,6 +70,11 @@ export default function Layout() {
       {/* Dynamic Content Area */}
       <main className="flex-1 overflow-y-auto px-4 pt-4 pb-20 custom-scrollbar">
         <Outlet />
+        {/* In the flow, after the screen's own content. As a floating panel it
+            sat on top of whatever was near the bottom of the page and
+            swallowed taps on it — HARD RESET on this very tab was unreachable
+            until the tip had been acknowledged, with no hint why. */}
+        <TutorialOverlay />
       </main>
 
       {/* Global Action Widgets. The floating Skill Test / Oracle / Muse buttons
@@ -79,7 +84,6 @@ export default function Layout() {
       {!combatActive && <SkillTestModal />}
       {!combatActive && <OracleWidget />}
       {!combatActive && <MuseWidget />}
-      <TutorialOverlay />
 
       {/* Bottom Navigation Bar */}
       <nav className="border-t-2 border-[#14FF00] bg-black">

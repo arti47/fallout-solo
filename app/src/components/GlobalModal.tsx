@@ -1,7 +1,23 @@
+import { useEffect } from 'react';
 import { useUIState } from '../store/uiState';
 
 export default function GlobalModal() {
   const { modal, closeModal } = useUIState();
+
+  // A dialog with aria-modal must close on Escape; without it a keyboard or
+  // screen-reader user has no way out but to find the button.
+  useEffect(() => {
+    if (!modal) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      const cancel = modal.onCancel;
+      closeModal();
+      // Escape means "do not do it", so a confirm takes its cancel path.
+      if (modal.type === 'confirm' && cancel) cancel();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [modal, closeModal]);
 
   if (!modal) return null;
 
@@ -14,7 +30,7 @@ export default function GlobalModal() {
         className="border-2 border-[#14FF00] bg-black p-6 max-w-md w-full shadow-[0_0_15px_rgba(20,255,0,0.5)]"
       >
         <h3 id="global-modal-title" className="text-xl font-bold text-[#14FF00] mb-4 border-b border-[#14FF00] pb-2 uppercase flex items-center gap-2">
-          {modal.type === 'alert' ? 'SYSTEM ALERT' : 'SYSTEM PROMPT'}
+          {modal.title ?? (modal.type === 'alert' ? 'SYSTEM ALERT' : 'SYSTEM PROMPT')}
         </h3>
         
         <p className="text-[#14FF00] mb-6 whitespace-pre-wrap leading-relaxed text-sm">

@@ -53,7 +53,7 @@ export default function JournalTab() {
             <button
               key={f.key}
               onClick={() => setFilter(f.key)}
-              className={`text-xs px-2 py-1 border uppercase tracking-wider transition-colors ${
+              className={`text-xs px-3 py-2 min-h-11 border uppercase tracking-wider transition-colors ${
                 filter === f.key
                   ? 'bg-[#14FF00] text-black border-[#14FF00]'
                   : 'border-[#14FF00]/50 text-[#14FF00] hover:bg-[#14FF00]/10'

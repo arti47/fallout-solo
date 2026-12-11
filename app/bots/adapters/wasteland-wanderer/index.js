@@ -52,6 +52,7 @@ module.exports = {
     "dialog-close": { css: "[data-bot=ack], [aria-label='Dismiss']" },
     "nav-stats": { css: "nav a[href$='/stats']" },
     "nav-round": { css: "nav a[href$='/round']" },
+    "nav-data": { css: "nav a[href$='/data']" },
   },
 
   // What each play style leans towards in this game.
@@ -95,6 +96,17 @@ module.exports = {
       }
       const sk = await ctx.screen.read("skills");
       if (sk) await ctx.verify(p, "create.skills", ref.skills(sk));
+      // The Main Quest the Dweller walked out with: a Goal and a Blocker the
+      // book actually has, not a placeholder (see create.quest in rules.js).
+      await ctx.screen.tap("nav-data", { timeout: 800 }).catch(() => {});
+      await F.wait(ctx, 400);
+      const q = await ctx.screen.read("quest");
+      if (q) {
+        ctx.log(p, `Main Quest: ${q.goal} — blocked by ${q.blocker}`);
+        await ctx.verify(p, "create.quest", ref.quest(q));
+      } else {
+        await ctx.find("stall", "The Data tab shows no Main Quest for a new Dweller", "", p);
+      }
       // Kept for the Level Up check: the Perk picker covers the sheet, so the
       // attributes cannot be read while it is open.
       if (sp) p._special = sp;

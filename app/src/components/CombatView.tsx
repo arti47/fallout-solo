@@ -15,6 +15,7 @@ import {
   Brain, Wind, Flame, ChevronDown, RotateCcw, Trophy, Dices
 } from 'lucide-react';
 import { sfx } from '../utils/sound';
+import TryYourLuck from './TryYourLuck';
 
 export type PlayerCombatAction = 'Oppose' | 'Slaughter' | 'Outwit' | 'De-escalate' | 'Retreat';
 
@@ -935,7 +936,8 @@ export default function CombatView({ onExit, initialAction = 'Oppose' }: CombatV
             <div>
               <button
                 onClick={() => setWeaponPicker(!weaponPicker)}
-                className="w-full flex items-center justify-between border border-[#14FF00]/50 rounded-sm px-3 py-2 text-xs hover:border-[#14FF00]"
+                aria-expanded={weaponPicker}
+                className="w-full flex items-center justify-between border border-[#14FF00]/50 rounded-sm px-3 py-2 min-h-11 text-xs hover:border-[#14FF00]"
               >
                 <span>Weapon: <span className="font-bold text-white">{WEAPON_SOLUTIONS[weaponIdx].label}</span> · TN {solutionTn(WEAPON_SOLUTIONS[weaponIdx])}</span>
                 <ChevronDown size={14} className={weaponPicker ? 'rotate-180 transition-transform' : 'transition-transform'} />
@@ -968,10 +970,7 @@ export default function CombatView({ onExit, initialAction = 'Oppose' }: CombatV
           {/* Pre-roll boost: Try Your Luck (1 LP). AP is spent only on the
               post-roll re-roll or on Additional Successes, per the rules. */}
           <div className="flex items-center gap-2 border-y border-[#14FF00]/30 py-2 text-[11px] normal-case">
-            <label className={`flex items-center gap-1 ${luck < 1 ? 'opacity-30' : ''}`}>
-              <input type="checkbox" checked={tryLuck} disabled={luck < 1} onChange={e => setTryLuck(e.target.checked)} />
-              Try Your Luck (1 LP — roll vs Luck {special.L})
-            </label>
+            <TryYourLuck checked={tryLuck} onChange={setTryLuck} />
           </div>
 
           {/* Commit button (all modes except single-target Attack, which is tap-a-foe) */}
@@ -1065,7 +1064,7 @@ export default function CombatView({ onExit, initialAction = 'Oppose' }: CombatV
 
       {/* ---------- LOG (collapsible) ---------- */}
       <div className="border border-[#14FF00]/50 rounded-sm bg-[#051a05]">
-        <button onClick={() => setLogOpen(!logOpen)} className="w-full flex justify-between items-center px-3 py-2 text-xs font-bold hover:bg-[#14FF00]/10">
+        <button onClick={() => setLogOpen(!logOpen)} aria-expanded={logOpen} className="w-full flex justify-between items-center px-3 py-2 min-h-11 text-xs font-bold hover:bg-[#14FF00]/10">
           <span>COMBAT LOG</span>
           <ChevronDown size={14} className={logOpen ? 'rotate-180 transition-transform' : 'transition-transform'} />
         </button>

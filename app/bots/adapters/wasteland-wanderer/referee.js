@@ -471,4 +471,29 @@ function travel(before, after) {
   return [];
 }
 
-module.exports = { num, resolve, roll, vitals, travel, difficultyFrozen, oppose, opposeDefeats, stageOrder, travelAdjacent, creation, skills, reroll, endure, perkOffer, clearBlocker, injuryTaken, irradiatedAction, oneAction, loot, ROLL_RULES, VITALS_RULES };
+/** Every Dweller leaves the Vault with a Goal and a Blocker rolled off the
+ *  book's tables (pg.148-149). The names are transcribed from the rulebook, so
+ *  this catches a placeholder reaching the player -- which is exactly what the
+ *  first-user sweep found: the Goal was looked up with the die called inside a
+ *  `find()` predicate, re-rolling once per row, so roughly a third of one-tap
+ *  characters began with "Unknown Goal". ("Destabalised" is the book's own
+ *  spelling, pg.148.) */
+const QUEST_GOALS = "Abandoned,Water Shortage,Vengeance,Missing People,Mysterious Signal,A Cure,The Ultimate Weapon,End the Slavers,Reunited,Peace,Power Failure,Warmachine,Destabalised,Legend Hunter,Heist,Find Paradise,Expose the Enclave,Find the Secret,National Treasure,Cult Slayer".split(",");
+const QUEST_BLOCKERS = "Unknown Location,Guarded,Restricted Area,Locked Down,Irradiated,Mobile,Cost,Hunted,Politics,Split".split(",");
+function quest(q) {
+  if (!q) return [];
+  const out = [];
+  const goal = String(q.goal || "").trim();
+  const blocker = String(q.blocker || "").trim();
+  if (goal && !QUEST_GOALS.includes(goal)) {
+    out.push({ rule: "create.quest", type: "rules",
+      message: `The Main Quest Goal reads "${goal}", which is not one of the book's 20 Goals` });
+  }
+  if (blocker && !QUEST_BLOCKERS.includes(blocker)) {
+    out.push({ rule: "create.quest", type: "rules",
+      message: `The Main Quest Blocker reads "${blocker}", which is not one of the book's 10 Blockers` });
+  }
+  return out;
+}
+
+module.exports = { quest, num, resolve, roll, vitals, travel, difficultyFrozen, oppose, opposeDefeats, stageOrder, travelAdjacent, creation, skills, reroll, endure, perkOffer, clearBlocker, injuryTaken, irradiatedAction, oneAction, loot, ROLL_RULES, VITALS_RULES };
