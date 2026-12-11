@@ -795,15 +795,27 @@ an inner scroller. At 200% text that pane collapsed to **zero height** around 10
 the stage's controls sat 500px below the fold, unreachable. Adding `min-h-0` only changed which way
 it broke (before: the nav row overlapped the content). Let the **page** scroll.
 
-**Making a key work can break every test that assumed it did nothing.** Fixing "Escape does not
-close the dialog" broke 13 of the 147 UX runs — and not in the app. The personas with `back`
-behaviour (`chaos`, `lost`) express "back out of this" by pressing **Escape**, so the intro dialog
-now closed under them and `firstRun`'s follow-up tap on "OK" had nothing to tap; those tasks
-aborted with 0 taps and no finding, which reads like a crash rather than a cause. `firstRun` now
-checks whether the dialog is still there before reaching for its button. Two things to take from it:
-a task that assumes a dialog survives is a task that forbids dismissing it, and **`u.sees` is
-case-sensitive** — `sees("Your story begins")` is false for a heading CSS renders as "YOUR STORY
-BEGINS", so ask the DOM (`[role=dialog]`) rather than matching display text.
+**Never pipe a long test run through `tail`.** `bots:ux:all` was run as `... | tail -5`, so 185 of
+its 190 result lines were never captured. Later, seeing 13 runs marked `✗ stuck`, I grepped those
+saved outputs for `✗`, found none, and concluded my own diff had broken them. It had not: running
+the identical command on the pre-sweep commit shows the same runs stuck there too — **4 of 4**,
+against 2 of 4 on the new code. Two separate causes were then guessed and asserted before the
+comparison was run. **Redirect a long run to a file; and when something looks like a regression,
+run the old code before saying so.**
+
+The real cause, from the report: `server 404 (not the app) · 0 taps`. The `parent-child` and `chaos`
+personas carry `reload: true`, and play-bots' static server answers a deep SPA path such as `/round`
+with a literal 404 instead of the app's own `404.html` fallback — the artefact `ux.route` already
+names. Reload works in the real deployment; a sweep driver that serves `404.html` the way Pages does
+confirms it. Not an app defect, and the 13 stuck runs raise no finding, which is why ease stays 100
+and `fail` stays 0.
+
+`firstRun` was made to check whether the intro dialog is still open before reaching for its button.
+That was done on a wrong theory (that Escape, newly working, was dismissing it under the chaos
+personas) and fixed none of the 13 — but it is kept, because a task that assumes a dialog survives
+is a task that forbids dismissing it. Note that **`u.sees` is case-sensitive**: the first version of
+that check looked for "Your story begins" and never matched a heading CSS renders in capitals, which
+made things worse (28 stuck) until it asked the DOM for `[role=dialog]` instead.
 
 **A guard that watches state fires mid-flow.** The `/creation` redirect — added so Back could not
 offer to re-roll over a live save — threw the player out of Stage 7 the instant they generated their

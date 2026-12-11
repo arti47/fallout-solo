@@ -43,6 +43,12 @@ Full report with screenshots: [`docs/sweep-2026-12-10.md`](docs/sweep-2026-12-10
   `checked` with a referee check against the book's Goal and Blocker tables, plus a mutant.
 - Rules coverage: **35 of 41 checked, 0 unexercised, 0 gaps**. Mutants: 14.
 
+### Known, not fixed
+
+13 of the 190 runs in the 21-persona UX suite end "stuck" — the two personas that reload mid-task,
+stranded by play-bots' static server answering a deep SPA path with a literal 404 instead of the
+app's own fallback. Pre-existing, raises no finding, and does not happen in the real deployment.
+
 ### Open questions
 
 Two spellings/wordings in the Main Quest Goal table need the owner's call — see the report.
