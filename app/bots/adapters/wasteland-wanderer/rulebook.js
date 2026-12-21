@@ -207,14 +207,18 @@ module.exports = {
       // face rarer, so every one must come up, about equally often. This is the
       // app's own physics, not a generator, so it is worth rolling for real.
       async roll(u) {
-        // Clear anything the last roll left behind, then open the panel only
-        // if it is not already open — the trigger is a toggle, so pressing it
-        // twice shuts it again.
-        await tapByName(u, "Acknowledge", { optional: true }).catch(() => {});
-        if (!(await u.page.getByRole("button", { name: /^Initiate$/i }).count())) {
-          await tapByName(u, "Make a Skill Test", { optional: true, wait: 3000 }).catch(() => {});
+        // Six hundred rolls in a row leave the screen in every state the app
+        // has: a result still up, a Complication to answer, a modal mid-fade.
+        // Clear whatever is there and open the panel, and only then insist —
+        // the trigger is a toggle, so pressing it twice shuts it again.
+        const open = () => u.page.getByRole("button", { name: /^Initiate$/i }).count();
+        for (let attempt = 0; attempt < 3 && !(await open()); attempt++) {
+          await tapByName(u, "Acknowledge", { optional: true }).catch(() => {});
+          await clearTheWay(u, 4);
+          if (await open()) break;
+          await tapByName(u, "Make a Skill Test", { optional: true, wait: 2500 }).catch(() => {});
+          await u.wait(400);
         }
-        await u.wait(300);
         await tapByName(u, "Initiate", { wait: 4000 });
         await u.wait(2500);
         const faces = await u.eval(() => {

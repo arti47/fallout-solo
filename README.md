@@ -14,8 +14,12 @@ cd app
 npm install
 npm run dev        # development
 npm run build      # production build into dist/
-npm test           # unit tests
+npm run lint       # eslint
 ```
+
+There is no unit-test suite: the play bots below are the tests. They open the
+real built app in a browser and play it, which is the only way to check a game
+whose rules live in the screens.
 
 ## The play bots
 
