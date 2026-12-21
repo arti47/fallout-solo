@@ -14,7 +14,7 @@ export default function MapTab() {
   const {
     currentSector, sectorData, setCurrentSector, updateSectorData,
     supplies, updateSupplies, appendJournal, startCombat,
-    updateHp, updateAp, updateRads, updateCaps, ap, addGear, mainQuest
+    updateHp, updateAp, updateRads, updateCaps, ap, addGear, mainQuest, vault
   } = useGameState();
   const { showAlert } = useUIState();
   const [selectedSquare, setSelectedSquare] = useState<number | null>(null);
@@ -23,7 +23,12 @@ export default function MapTab() {
   // 5x5 grid = 25 squares
   const mapSquares = Array.from({ length: 25 }, (_, i) => i + 1);
 
-  const vaultSquare = 13; // Center
+  // Square 13 is the middle of the 5x5 grid: that is where every Dweller's
+  // Vault sits, whatever its number. The NUMBER on the door is rolled during
+  // creation and is a different thing entirely — this used to show "Vault 13"
+  // to a Dweller out of Vault 39.
+  const vaultSquare = 13;
+  const vaultName = vault ? `Vault ${vault.number}` : 'your Vault';
   const impassableSquares = [3, 8, 21, 24];
   // Main Quest Blocker Location rolled during character creation (null = Unknown Location blocker).
   const questSquare = mainQuest?.blockerLocation ?? null;
@@ -131,7 +136,7 @@ export default function MapTab() {
                 `}
               >
                 {isVault ? (
-                  <span className="text-[10px] text-center leading-tight">VAULT<br/>13</span>
+                  <span className="text-[10px] text-center leading-tight">VAULT{vault ? <><br/>{vault.number}</> : null}</span>
                 ) : isImpassable ? (
                   'X'
                 ) : (
@@ -178,11 +183,19 @@ export default function MapTab() {
             </div>
             
             <div className="text-xs opacity-80 flex-1 overflow-y-auto space-y-1">
-              {selectedSquare === questSquare && (
-                <div className="text-amber-400 font-bold">! ACTIVE QUEST: Clear out the Radroaches</div>
+              {/* What is actually here, from the Dweller's own quest and Vault.
+                  Both lines used to be fixed text — "Clear out the Radroaches"
+                  and "Vault 13" — for every character who ever played. */}
+              {selectedSquare === questSquare && mainQuest && (
+                <div className="text-amber-400 font-bold">
+                  ! MAIN QUEST BLOCKER: {mainQuest.blocker}
+                  {mainQuest.blockerDesc && (
+                    <div className="font-normal normal-case opacity-80 mt-0.5">{mainQuest.blockerDesc}</div>
+                  )}
+                </div>
               )}
               {selectedSquare === vaultSquare && (
-                <div className="text-white">HOME: Vault 13</div>
+                <div className="text-white">HOME: {vaultName}</div>
               )}
               <div>Status: {sectorData[selectedSquare]?.explored ? 'Explored' : 'Unexplored'}</div>
               {sectorData[selectedSquare]?.scavengeAvailable && (
