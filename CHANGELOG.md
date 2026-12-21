@@ -1,5 +1,45 @@
 # Changelog
 
+## 2026-12-21 — play bots v1.7.0, every check on
+
+Upgraded the play bots from v1.3.1 to v1.7.0 and turned on everything it has: the book's own
+maths, a picture of every screen, the learning curve, keyboard and voice players, interruptions,
+and the rulebook's vocabulary. Details and measurements in
+[`CLAUDE.MD`](CLAUDE.MD#play-bots-v170--every-check-turned-on--done).
+
+### Fixed
+
+- **The 3D dice crashed the physics engine on roughly one roll in four.** `IcosahedronGeometry`
+  is not indexed, so `geo.index?.array || []` was always empty and every die's collision hull was
+  built with 60 points and **no faces**; cannon-es then threw out of `clipAgainstHull` as soon as
+  two dice touched, sometimes leaving the Skill Test panel with neither a form nor a result. The
+  hull is now the 12 corners and 20 faces the shape actually has. 20 rolls in a row: 20 finished,
+  0 errors, was 7 errors in 20.
+- **Skill Test, the Oracle and the Muse disappeared on a small phone and at a large text
+  setting**, and nothing else in the app opened them. They now dock into a strip inside the tab
+  bar instead of hiding.
+- **A keyboard player needed 35 Tab presses to dismiss the first dialog in the game.** Dialogs
+  take focus, keep it while they are open, and hand it back on close. There is also a skip link
+  to the tab bar.
+- **Screen readers**: every modal now says it is one, and heading levels no longer skip a step.
+- **Character creation's Previous / Next Step row sticks to the bottom of the screen.** On a
+  landscape phone a stage could show nothing tappable until you scrolled.
+- **"Sell" was a 26px-tall button** in an app where everything else is 44px.
+- **The Skill Test panel read as three equal choices** — Initiate, Lower, Raise. Initiate is now
+  plainly the one it is asking for.
+- **The floating buttons covered the last lines of content** on Round, Gear and Journal; the page
+  reserves their height, so anything can be scrolled clear of them.
+
+### Added
+
+- `rulebook.js`: a dice-fairness check, six worked examples from Chapter 4, a random legal
+  Dweller covering seven rules, and a data-table check read out of the built bundle.
+- `ui.js`: 12 screens × dark/light × phone/desktop = 48 approved pictures, plus odd screens and
+  longer words. All 48 were looked at before they were approved.
+- `ux.terms`: fourteen of the book's words with the words it never uses for them, each checked as
+  a whole word across all seven chapters.
+- All 41 rules now cite a page of the rulebook.
+
 ## 2026-12-10 — first-user sweep
 
 A newcomer's pass over the whole app on a phone, finding controls only by their visible words.

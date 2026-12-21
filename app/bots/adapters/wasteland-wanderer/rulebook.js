@@ -34,14 +34,38 @@ const D20 = 20;
 
 /** Tap a control by the words on it. The app's panels render outside <main>,
  *  where `u.tap`'s label lookup cannot see them. */
-async function tapByName(u, name, { optional = false } = {}) {
+async function tapByName(u, name, { optional = false, wait = 0 } = {}) {
   const b = u.page.getByRole("button", { name: new RegExp(`^${name}$`, "i") }).last();
+  // A control that is on its way in needs waiting for, not counting once: the
+  // Skill Test panel paints a frame or two after the button that opens it.
+  if (wait) await b.waitFor({ state: "visible", timeout: wait }).catch(() => {});
   if (!(await b.count())) {
     if (optional) return false;
-    throw new Error(`No control reading "${name}" on screen`);
+    const seen = await u.page.evaluate(() => (document.body.innerText || "")
+      .replace(/\s+/g, " ").trim().slice(0, 160)).catch(() => "");
+    throw new Error(`No control reading "${name}" on screen — on screen: ${seen}`);
   }
   await b.click({ timeout: 5000 });
   return true;
+}
+
+/** Get past "YOUR STORY BEGINS" and anything else modal.
+ *
+ *  closeDialogs only knows [data-bot=ack] and [aria-label=Dismiss]; the
+ *  app-wide alert's only button is a plain "OK" with neither, so it sat there
+ *  and every later tap landed on its backdrop. It also does not always arrive
+ *  within a fixed pause, so this waits for it rather than guessing. */
+async function clearTheWay(u, tries = 12) {
+  let quiet = 0;
+  for (let i = 0; i < tries && quiet < 2; i++) {
+    const open = await u.page.evaluate(() => !!document.querySelector("[role=dialog]")).catch(() => false);
+    if (!open) { quiet++; await u.wait(250); continue; }
+    quiet = 0;
+    await u.closeDialogs(2).catch(() => {});
+    await u.page.getByRole("dialog").getByRole("button", { name: /^(OK|Proceed)$/i })
+      .first().click({ timeout: 1200 }).catch(() => {});
+    await u.wait(250);
+  }
 }
 
 const hasRoll = (u) => u.page.getByRole("button", { name: /^Roll 2d20$/i }).count();
@@ -170,9 +194,8 @@ module.exports = {
   async setup(u) {
     await u.waitFor("quick-start", null, 10000);
     await u.tap("quick-start");                 // "Play now — roll everything for me"
-    await u.wait(1000);
-    await u.closeDialogs(3).catch(() => {});
-    await u.wait(400);
+    await u.wait(600);
+    await clearTheWay(u);
   },
 
   dice: [
@@ -184,12 +207,15 @@ module.exports = {
       // face rarer, so every one must come up, about equally often. This is the
       // app's own physics, not a generator, so it is worth rolling for real.
       async roll(u) {
-        await tapByName(u, "Make a Skill Test", { optional: true }).catch(() => {});
+        // Clear anything the last roll left behind, then open the panel only
+        // if it is not already open — the trigger is a toggle, so pressing it
+        // twice shuts it again.
+        await tapByName(u, "Acknowledge", { optional: true }).catch(() => {});
         if (!(await u.page.getByRole("button", { name: /^Initiate$/i }).count())) {
-          await u.tap("skill-test");
+          await tapByName(u, "Make a Skill Test", { optional: true, wait: 3000 }).catch(() => {});
         }
         await u.wait(300);
-        await tapByName(u, "Initiate");
+        await tapByName(u, "Initiate", { wait: 4000 });
         await u.wait(2500);
         const faces = await u.eval(() => {
           const m = document.body.innerText.match(/Results\s*\n\s*([0-9,\s]+)/i);
@@ -349,4 +375,4 @@ module.exports = {
 };
 
 // Shared with the UI checks, so both suites reach a roll and a fight the same way.
-module.exports.helpers = { tapByName, toResolver, rollWith, hasRoll };
+module.exports.helpers = { tapByName, toResolver, rollWith, hasRoll, clearTheWay };

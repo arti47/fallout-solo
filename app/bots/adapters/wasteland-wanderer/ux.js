@@ -489,6 +489,13 @@ module.exports = {
     // fallback (public/404.html) for this, which that server never serves.
     if (!document.getElementById("root")) return "server 404 (not the app)";
     const seg = location.pathname.split("/").filter(Boolean).pop() || "stats";
+    // Reading a chapter of the rulebook: the only control is "Codex Index",
+    // which is a way BACK, so the screen reads as a dead end. It is not one —
+    // it is a page of the book, and the end of what there is to do here — so
+    // name it apart from the Codex contents page and list it in ux.ends.
+    if (seg === "codex" && /codex index/i.test(document.querySelector("main")?.innerText || "")) {
+      return "Codex — reading a chapter";
+    }
     const name = { round: "Round", stats: "Stats", inventory: "Inventory", data: "Data", map: "Map", journal: "Journal", codex: "Codex", creation: "Creation" }[seg] || seg;
     const v = document.querySelector("[data-bot=vitals]");
     if (!v) return name;
@@ -532,7 +539,7 @@ module.exports = {
   screens: ["Creation", "Round · Travel", "Round · Encounter", "Round · Action", "Stats", "Data", "Codex"],
 
   // Screens where there is nothing more to do, on purpose.
-  ends: ["Epilogue", "You Settle Down", "The Quest Is Done", "This Is It"],
+  ends: ["Epilogue", "You Settle Down", "The Quest Is Done", "This Is It", "Codex . reading a chapter"],
 
   // Findings looked at and deliberately accepted. Each one is a design choice,
   // with the reason: they stop failing the run, but stay on the record here.

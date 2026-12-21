@@ -75,7 +75,29 @@ module.exports = {
     await ctx.act(p, "roll a Vault Dweller and leave the Vault", async () => {
       await ctx.screen.waitFor("quick-start", null, 6000);
       await ctx.need(p, "quick-start", null, "Start a character:");
-      await F.wait(ctx, 700);
+      // "YOUR STORY BEGINS" introduces the Dweller and their quest, and it
+      // does not always arrive within a fixed pause: after a mid-run reload
+      // (the health bots' "a new version mid-game") it came up AFTER the one
+      // closeDialogs here, sat over the Director, and the next beat read the
+      // screen as having nothing to do. So wait for it rather than guess.
+      let quiet = 0;
+      for (let i = 0; i < 14 && quiet < 3; i++) {
+        await F.wait(ctx, 350);
+        const open = await ctx.screen.page.evaluate(() => !!document.querySelector("[role=dialog]")).catch(() => false);
+        if (open) {
+          quiet = 0;
+          await ctx.screen.closeDialogs(3);
+          // closeDialogs only knows [data-bot=ack] and [aria-label=Dismiss],
+          // and the app-wide alert's only button is a plain "OK" with neither.
+          // Press it by what it says, the way a person does.
+          await ctx.screen.page.getByRole("dialog").getByRole("button", { name: /^(OK|Proceed)$/i })
+            .first().click({ timeout: 1500 }).catch(() => {});
+          continue;
+        }
+        // Three clear looks in a row before moving on: the dialog does not
+        // always arrive in the same beat, and leaving it up stalls the run.
+        if (await F.vitals(ctx)) quiet++;
+      }
       await ctx.screen.closeDialogs(3);
       await F.wait(ctx, 400);
       const v = await F.vitals(ctx);

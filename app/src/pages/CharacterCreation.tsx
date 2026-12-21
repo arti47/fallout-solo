@@ -154,7 +154,11 @@ export default function CharacterCreation() {
         )}
       </div>
 
-      <div className="mt-4 pt-4 border-t-2 border-[#14FF00] flex flex-wrap gap-2 justify-between uppercase font-bold">
+      {/* Pinned to the bottom of the creation screen. A stage can be longer
+          than the screen — on a landscape phone Stage 4 showed nothing
+          tappable at all until you scrolled — and this row is the only way on
+          from every one of them, so it stays where a thumb is. */}
+      <div className="sticky bottom-0 z-10 -mx-4 px-4 bg-black mt-4 pt-4 pb-4 border-t-2 border-[#14FF00] flex flex-wrap gap-2 justify-between uppercase font-bold">
         {/* On Stage 1 there is nothing to go back to. A greyed-out control with
             no reason reads as broken, so it simply is not there yet. */}
         {step > 1 ? (

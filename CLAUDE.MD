@@ -763,6 +763,109 @@ npm run bots:ux:all      # all 21 personas - the 3-persona run misses real fails
 
 ---
 
+## Play bots v1.7.0 — every check turned on — ✅ DONE
+
+Upgraded from v1.3.1 to **v1.7.0** and switched on the checks it adds: the **rulebook** block
+(dice fairness, worked examples from the book, random characters, data tables), the **ui** block
+(a picture of every screen, in two themes, two sizes and four odd screens, compared against an
+approved baseline), the **learning curve** (the newcomer plays each task three times), **keyboard**
+and **voice** players, **interruptions** part-way through a task, and the **rulebook's own words**.
+
+**Upgrading.** `npx --yes github:arti47/play-bots#v1.7.0 init --update && npm install`. The same
+lockfile trap as last time: the pin moved to 1.7.0 while `node_modules` kept 1.3.1 —
+`rm -rf node_modules/play-bots && npm install 'github:arti47/play-bots#v1.7.0'` fixes it, and
+`npx play-bots --version` is the only thing worth believing. There is still no
+`node_modules/play-bots/CLAUDE.md` (so no §6); the reference is `README.md` plus `lib/*.js` and
+`core/ux/*`. Every `bots:*` script except `bots:trends` now runs `npm run build:bots` first,
+because more than one check was read against a stale bundle before that was fixed.
+
+**`rulebook.js` — the book's own maths, checked** (`bots/adapters/wasteland-wanderer/rulebook.js`)
+
+The game has **two dice sources**, which is the whole shape of this file. The Round and combat
+resolvers go through `runSkillTest` → `d20()`, which a queue can reach and which reports itself in
+`[data-bot=roll-result]`. The Skill Test panel rolls **physical 3D dice** and counts its own
+successes, so no queue can reach it. So `setDice` drives the first, and the `dice` fairness check
+rolls the second and only counts faces.
+
+- `setDice` queues d20 results through `window.__setNextDice`, added to `src/utils/skillTest.ts`.
+- `dice`: one check, the physical d20's faces.
+- `cases`: six worked examples from Chapter 4 — on the Target Number, one past it, a natural 1, a
+  natural 20, both at once, and the Difficulty not moving.
+- `random`: a legal Dweller, seven rules at a time (Supplies, level, AP, S.P.E.C.I.A.L., Luck,
+  skills, quest).
+- `data`: the Dweller's starting line read out of the built bundle. `data.file` resolves against
+  `dist-bots` and takes **no wildcard**, so the hashed bundle name is resolved with `fs` at load.
+- All 41 rules in `rules.js` now cite a page (`"Rulebook — Chapter 4, How to Play, p. 98"`). The
+  coverage tool matches `/\b(p|pp|page)\.?\s*\d/i`, so the old `pg.98` style never counted.
+
+**`ui.js` — a picture of every screen** (12 screens × dark/light × phone/desktop = 48)
+
+First run, Round, Character sheet, Gear, Data and settings, Map, Journal, Codex, the Skill Test
+panel, a roll before and after its result, and a fight. The rolls are driven through the same
+helpers the rulebook checks use, so the same dice come up every run. Only `canvas` is masked: the
+first attempt masked `.crt-overlay`, a full-screen scanline layer, and painted all 48 pictures
+solid magenta — found only by looking at them.
+
+**`ux` — repeatable tasks, and the book's words**
+
+- The newcomer now plays each task **three times on the same device**, so the tasks had to work
+  from a save as well as from a blank device: `firstRun` resumes instead of creating, and
+  `build-your-own` starts over through the app's own HARD RESET.
+- `terms`: fourteen of the book's words with the words it never uses for them (Target Number not
+  "difficulty class", Complication not "fumble", Foe not "monster", Square not "tile"…). Each
+  "not" was checked as a whole word across all seven chapters of `Data/*.md` and appears **zero**
+  times, so none of them is a judgement call.
+
+```
+npm run bots:quick      # the CI gate
+npm run bots:rules      # the book's maths
+npm run bots:ui         # the pictures (then: npx play-bots ui --approve)
+npm run bots:ux:all     # all 23 personas
+npm run bots:trends     # what got worse
+```
+
+**What the bots found in the app, and what was done**
+
+- **The 3D dice crashed cannon-es, one roll in about four.** `IcosahedronGeometry` is not indexed
+  — three.js builds it from `PolyhedronGeometry`, which never calls `setIndex` — so
+  `geo.index?.array || []` was always empty and every die's collision hull had 60 points and
+  **zero faces**. cannon-es then threw `Cannot read properties of undefined (reading 'length')`
+  out of `clipAgainstHull` the moment two dice touched, which could leave the Skill Test panel
+  with neither a form nor a result, and showed up as a page error on whatever tab you were on.
+  The corners are now folded together into the 12 the shape actually has and the 20 faces built
+  from them. Measured: 20 rolls in a row, 20 completed, **0 page errors** (was 7 in 20).
+  A six-second settle timeout stays as a guard.
+- **The three floating tools vanished on a small phone and at large text**, with no other route
+  to them, so the large-text and small-phone players stalled looking for "Make a Skill Test".
+  They now dock into a strip inside the tab bar.
+- **A dialog did not take focus**: 35 Tab presses to reach the OK button of the first dialog in
+  the game. `useDialogFocus` moves focus in, cycles Tab inside, and hands it back on close.
+  Plus a skip link to the tab bar, `role="dialog"` on every modal, heading levels that no longer
+  jump, a 44px "Sell", and a Skill Test panel whose primary action looks like one.
+- **Character creation's Previous / Next Step row is sticky**, because a stage can be taller than
+  a landscape phone and that row is the only way on from every one of them.
+
+**What is NOT an app fault**
+
+- **`health --only update` fails and cannot pass.** Both of its reloads report *no saved data
+  lost*; the stall is `at /round, vitals MISSING: not found`. play-bots' runner opens pages with
+  `serviceWorkers: "block"` (`core/runner.js:32`) and its static server answers any unknown path
+  with the literal text "not found", so reloading a deep SPA route there cannot work. The app has
+  two safety nets in production and both were measured: the service worker serves the app shell
+  for every navigation (`dist/sw.js`, the `req.mode === 'navigate'` branch) — a reload on `/round`
+  against a plain no-fallback server kept the stage and the Director — and GitHub Pages serves
+  `public/404.html` as the SPA fallback.
+- **71 "two controls on top of each other" warnings in `bots:ui`** are a clipping artifact: an
+  element's rectangle reaches into the tab bar's band while `overflow-y-auto` clips it, so about
+  a pixel is visible. Measured at desktop: grid square "1" runs 734–792, `main` ends at 735, the
+  nav runs 735–800. Deliberately NOT blanket-accepted, so a real overlap still shows up.
+- **Three cited pages (249, 293, 318) are past the end of the extracted rulebook text** in
+  `Data/*.md` and could not be checked against it.
+- **`run --tabs --chaos` does not apply.** This is a solo game: the adapter's `network` is
+  `() => null`, so there are no phone-each modes and no security rules to probe.
+
+---
+
 ## First-user sweep, 10 Dec 2026 — what it taught
 
 Full report: `docs/sweep-2026-12-10.md`. The method: a newcomer on a phone, finding every control

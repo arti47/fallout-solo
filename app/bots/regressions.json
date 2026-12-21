@@ -167,6 +167,209 @@
     "No way on from this screen: Only the tab bar to tap"
    ],
    "added": "2026-12-20"
+  },
+  {
+   "id": "x015",
+   "key": "walk@860404560",
+   "seed": 860404560,
+   "taps": 80,
+   "setup": false,
+   "found": [
+    "A page error: Cannot read properties of undefined (reading 'length')  (after tapping \"Ask the Oracle a yes/no question\")"
+   ],
+   "added": "2026-12-21"
+  },
+  {
+   "id": "x016",
+   "key": "walk@860412479",
+   "seed": 860412479,
+   "taps": 80,
+   "setup": true,
+   "found": [
+    "No way on from this screen: Only the tab bar to tap"
+   ],
+   "added": "2026-12-21"
+  },
+  {
+   "id": "x017",
+   "key": "walk@860420398",
+   "seed": 860420398,
+   "taps": 80,
+   "setup": false,
+   "found": [
+    "No way on from this screen: Only the tab bar to tap"
+   ],
+   "added": "2026-12-21"
+  },
+  {
+   "id": "x018",
+   "key": "walk@860436236",
+   "seed": 860436236,
+   "taps": 80,
+   "setup": false,
+   "found": [
+    "No way on from this screen: Only the tab bar to tap"
+   ],
+   "added": "2026-12-21"
+  },
+  {
+   "id": "x019",
+   "key": "walk@860444155",
+   "seed": 860444155,
+   "taps": 80,
+   "setup": true,
+   "found": [
+    "No way on from this screen: Only the tab bar to tap"
+   ],
+   "added": "2026-12-21"
+  },
+  {
+   "id": "x020",
+   "key": "walk@860459993",
+   "seed": 860459993,
+   "taps": 80,
+   "setup": true,
+   "found": [
+    "A page error: Cannot read properties of undefined (reading 'length')  (after tapping \"MAP\")",
+    "No way on from this screen: Only the tab bar to tap"
+   ],
+   "added": "2026-12-21"
+  },
+  {
+   "id": "x021",
+   "key": "walk@524068961",
+   "seed": 524068961,
+   "taps": 80,
+   "setup": false,
+   "found": [
+    "No way on from this screen: Only the tab bar to tap",
+    "A page error: Cannot read properties of undefined (reading 'length')  (after tapping \"JOURNAL\")"
+   ],
+   "added": "2026-12-21"
+  },
+  {
+   "id": "x022",
+   "key": "walk@524076880",
+   "seed": 524076880,
+   "taps": 80,
+   "setup": true,
+   "found": [
+    "A page error: Cannot read properties of undefined (reading 'length')  (after tapping \"MAP\")"
+   ],
+   "added": "2026-12-21"
+  },
+  {
+   "id": "x023",
+   "key": "walk@524084799",
+   "seed": 524084799,
+   "taps": 80,
+   "setup": false,
+   "found": [
+    "A page error: Cannot read properties of undefined (reading 'length')  (after tapping \"EQUIP\")"
+   ],
+   "added": "2026-12-21"
+  },
+  {
+   "id": "x024",
+   "key": "walk@524092718",
+   "seed": 524092718,
+   "taps": 80,
+   "setup": true,
+   "found": [
+    "No way on from this screen: Only the tab bar to tap"
+   ],
+   "added": "2026-12-21"
+  },
+  {
+   "id": "x025",
+   "key": "walk@524124394",
+   "seed": 524124394,
+   "taps": 80,
+   "setup": true,
+   "found": [
+    "No way on from this screen: Only the tab bar to tap"
+   ],
+   "added": "2026-12-21"
+  },
+  {
+   "id": "x026",
+   "key": "walk@433781090",
+   "seed": 433781090,
+   "taps": 80,
+   "setup": false,
+   "found": [
+    "No way on from this screen: Only the tab bar to tap"
+   ],
+   "added": "2026-12-21"
+  },
+  {
+   "id": "x027",
+   "key": "walk@433789009",
+   "seed": 433789009,
+   "taps": 80,
+   "setup": true,
+   "found": [
+    "A page error: Cannot read properties of undefined (reading 'length')  (after tapping \"10\")"
+   ],
+   "added": "2026-12-21"
+  },
+  {
+   "id": "x028",
+   "key": "walk@433796928",
+   "seed": 433796928,
+   "taps": 80,
+   "setup": false,
+   "found": [
+    "No way on from this screen: Only the tab bar to tap"
+   ],
+   "added": "2026-12-21"
+  },
+  {
+   "id": "x029",
+   "key": "walk@433804847",
+   "seed": 433804847,
+   "taps": 80,
+   "setup": true,
+   "found": [
+    "No way on from this screen: Only the tab bar to tap"
+   ],
+   "added": "2026-12-21"
+  },
+  {
+   "id": "x030",
+   "key": "walk@433812766",
+   "seed": 433812766,
+   "taps": 80,
+   "setup": false,
+   "found": [
+    "No way on from this screen: Only the tab bar to tap",
+    "A page error: Cannot read properties of undefined (reading 'length')  (after tapping \"STATS\")",
+    "A page error: Cannot read properties of undefined (reading 'length')  (after tapping \"7\")"
+   ],
+   "added": "2026-12-21"
+  },
+  {
+   "id": "x031",
+   "key": "walk@433820685",
+   "seed": 433820685,
+   "taps": 80,
+   "setup": true,
+   "found": [
+    "No way on from this screen: Only the tab bar to tap",
+    "A page error: Cannot read properties of undefined (reading 'length')  (after tapping \"Ask the Oracle a yes/no question\")"
+   ],
+   "added": "2026-12-21"
+  },
+  {
+   "id": "x032",
+   "key": "walk@433828604",
+   "seed": 433828604,
+   "taps": 80,
+   "setup": false,
+   "found": [
+    "A page error: Cannot read properties of undefined (reading 'length')  (after tapping \"CODEX\")"
+   ],
+   "added": "2026-12-21"
   }
  ]
 }

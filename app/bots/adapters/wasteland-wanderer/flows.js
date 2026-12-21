@@ -310,7 +310,15 @@ async function beat(ctx, bot) {
   if (!step) {
     const note = await ctx.screen.read("next-step-note");
     if (note) { await wait(ctx, 800); return "waiting"; }
-    await ctx.find("stall", "The Director offered nothing to do", `stage ${before && before.stage}`, bot);
+    // Say what WAS on screen: "stage null" on its own cannot be acted on.
+    const seen = await ctx.screen.page.evaluate(() => ({
+      path: location.pathname,
+      dialog: (document.querySelector("[role=dialog] h3, [role=dialog] h2")?.textContent || "").trim(),
+      vitals: !!document.querySelector("[data-bot=vitals]"),
+      text: (document.body.innerText || "").replace(/\s+/g, " ").trim().slice(0, 140),
+    })).catch(() => null);
+    await ctx.find("stall", "The Director offered nothing to do",
+      `stage ${before && before.stage}${seen ? ` — at ${seen.path}, vitals ${seen.vitals ? "present" : "MISSING"}${seen.dialog ? `, dialog "${seen.dialog}"` : ""}: ${seen.text}` : ""}`, bot);
     return "stall";
   }
 

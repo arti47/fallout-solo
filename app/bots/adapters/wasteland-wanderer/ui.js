@@ -7,7 +7,7 @@
  * roll every run instead of a fresh one each time.
  */
 const { helpers } = require("./rulebook");
-const { tapByName, toResolver, rollWith } = helpers;
+const { tapByName, toResolver, rollWith, clearTheWay } = helpers;
 
 /** The 3D dice settle on physics and on the clock, so they never look the same
  *  twice. Nothing else is masked: `.crt-overlay` was in here and it is a
@@ -25,9 +25,8 @@ module.exports = {
   async setup(u) {
     await u.waitFor("quick-start", null, 10000);
     await u.tap("quick-start");
-    await u.wait(1000);
-    await u.closeDialogs(3).catch(() => {});
-    await u.wait(400);
+    await u.wait(600);
+    await clearTheWay(u);
   },
 
   screens: [
