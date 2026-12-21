@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { HelpCircle, X } from 'lucide-react';
 import DiceRoller from './dice/LazyDiceRoller';
 import AnswerBox from './AnswerBox';
+import { useRoomForFloatingButtons } from '../hooks/useRoomForFloatingButtons';
 import { useGameState } from '../store/gameState';
 import { sfx } from '../utils/sound';
 
@@ -35,6 +36,7 @@ const decide = (name: Probability['name'], rolls: number[]): { isYes: boolean; d
 };
 
 export default function OracleWidget() {
+  const roomForButtons = useRoomForFloatingButtons();
   const [isOpen, setIsOpen] = useState(false);
   const [isRolling, setIsRolling] = useState(false);
   const [activeProbability, setActiveProbability] = useState<Probability | null>(null);
@@ -81,6 +83,9 @@ export default function OracleWidget() {
   const handleClose = () => {
     setResult(null);
   };
+
+  // No room on this screen: the button would sit on top of the content.
+  if (!roomForButtons) return null;
 
   return (
     <>

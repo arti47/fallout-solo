@@ -70,7 +70,16 @@ export default function StatsTab() {
       {showLevelUp && <LevelUpModal onClose={() => setShowLevelUp(false)} />}
 
       {/* Vital Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+      {/* One column below 360px and at large text: two columns cannot hold a
+          label, a value and two 44px steppers, so the steppers broke out of
+          their panels (seen on a 320px phone and at 200% text). */}
+      {/* Sized in rem and wrapped by the content, not by a breakpoint: a media
+          query measures em against the browser's initial font size, so it
+          cannot see a larger text setting at all (at 200% the viewport is
+          still 390px). auto-fit + a rem minimum does see it — each vital needs
+          11rem, which is 176px normally and 352px at 200%, so the row falls to
+          one column exactly when two would no longer fit. */}
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-2 text-center">
         <div className="border border-[#14FF00] p-2">
           <div className="text-xs opacity-80">HP</div>
           <div className="text-xl flex justify-center items-center gap-1">

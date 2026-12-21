@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Sparkles, RefreshCw } from 'lucide-react';
 import AnswerBox from './AnswerBox';
+import { useRoomForFloatingButtons } from '../hooks/useRoomForFloatingButtons';
 import { useGameState } from '../store/gameState';
 import { rollMusePair } from '../data/museTable';
 import { sfx } from '../utils/sound';
@@ -14,6 +15,7 @@ const SHUFFLE_INTERVAL = 55; // ms per flicker
 type Phase = 'idle' | 'rolling' | 'result';
 
 export default function MuseWidget() {
+  const roomForButtons = useRoomForFloatingButtons();
   const [phase, setPhase] = useState<Phase>('idle');
   const [display, setDisplay] = useState<[string, string]>(['???', '???']);
   const [result, setResult] = useState<{ pair: [string, string]; questionId: string } | null>(null);
@@ -44,6 +46,9 @@ export default function MuseWidget() {
 
   const roll = () => { setResult(null); setPhase('rolling'); };
   const close = () => { setPhase('idle'); setResult(null); };
+
+  // No room on this screen: the button would sit on top of the content.
+  if (!roomForButtons) return null;
 
   return (
     <>

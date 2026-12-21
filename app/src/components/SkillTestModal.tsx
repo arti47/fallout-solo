@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useRoomForFloatingButtons } from '../hooks/useRoomForFloatingButtons';
 import { useGameState } from '../store/gameState';
 import type { Special } from '../store/gameState';
 import DiceRoller from './dice/LazyDiceRoller';
@@ -6,6 +7,7 @@ import { Dices } from 'lucide-react';
 import { sfx } from '../utils/sound';
 
 export default function SkillTestModal() {
+  const roomForButtons = useRoomForFloatingButtons();
   const [isOpen, setIsOpen] = useState(false);
   const [isRolling, setIsRolling] = useState(false);
   const [testResult, setTestResult] = useState<{
@@ -76,6 +78,9 @@ export default function SkillTestModal() {
     setTestResult(null);
     setIsOpen(false);
   };
+
+  // No room on this screen: the button would sit on top of the content.
+  if (!roomForButtons) return null;
 
   return (
     <>
