@@ -5,9 +5,11 @@ import OracleWidget from './OracleWidget';
 import MuseWidget from './MuseWidget';
 import DeathModal from './DeathModal';
 import TutorialOverlay from './TutorialOverlay';
+import { useRoomForFloatingButtons } from '../hooks/useRoomForFloatingButtons';
 import { useGameState } from '../store/gameState';
 
 export default function Layout() {
+  const roomForButtons = useRoomForFloatingButtons();
   const {
     hp, maxHp, rads, ap, maxAp, luck, maxLuck, combatActive,
     supplies, caps, level, xp, round, day, stage, currentSector, inDanger,
@@ -68,7 +70,12 @@ export default function Layout() {
       </header>
 
       {/* Dynamic Content Area */}
-      <main className="flex-1 overflow-y-auto px-4 pt-4 pb-20 custom-scrollbar">
+      {/* The floating buttons hover over the bottom corners, so the content
+          reserves room for them: without it they sat on top of the quest text
+          on the Round screen, gear names in Inventory and the Vault-Tec record
+          in the Journal. The tallest stack (Muse above Oracle) reaches about
+          140px into this area. No extra room when they are hidden. */}
+      <main className={`flex-1 overflow-y-auto px-4 pt-4 custom-scrollbar ${roomForButtons ? 'pb-40' : 'pb-20'}`}>
         <Outlet />
         {/* In the flow, after the screen's own content. As a floating panel it
             sat on top of whatever was near the bottom of the page and

@@ -55,6 +55,10 @@ module.exports = {
         await u.wait(400);
         await toResolver(u);
         await u.dice([[20, 1], [20, 20]]);
+        // The resolver opens below the fold on a phone; bring the button the
+        // picture is named for into the shot.
+        await u.page.getByRole("button", { name: /Roll 2d20/i }).first()
+          .scrollIntoViewIfNeeded().catch(() => {});
         await u.wait(300);
       },
     },
@@ -71,22 +75,30 @@ module.exports = {
     },
     {
       name: "A fight",
+      // A player reaches a fight through the Round loop: walk the Director on
+      // to the Encounter stage, call the scene dangerous, then take the fight.
       async open(u) {
         await u.tap("nav-round");
         await u.wait(400);
-        for (let i = 0; i < 40; i++) {
-          const inCombat = await u.eval(() => document.querySelector("[data-bot=vitals]")?.dataset.botCombat === "true");
-          if (inCombat) break;
-          const director = u.page.locator("text=DO THIS NEXT").locator("xpath=ancestor::*[self::div][1]").locator("button").first();
+        const atEncounter = () => u.eval(() =>
+          /YOU ARE IN DANGER|LOOKS SAFE/.test(document.body.innerText));
+        for (let i = 0; i < 12 && !(await atEncounter()); i++) {
+          const director = u.page.locator("text=DO THIS NEXT")
+            .locator("xpath=ancestor::div[1]").locator("button").first();
           if (!(await director.count())) break;
           await director.click({ timeout: 4000 }).catch(() => {});
-          await u.wait(400);
-          for (const word of ["OK", "Acknowledge", "Continue", "Done"]) {
-            await tapByName(u, word, { optional: true }).catch(() => {});
-            await u.wait(180);
-          }
+          await u.wait(500);
         }
-        await u.wait(500);
+        const makeDangerous = u.page.getByRole("button", { name: "Dangerous", exact: true });
+        if (await makeDangerous.count()) {
+          await makeDangerous.first().click({ timeout: 4000 }).catch(() => {});
+          await u.wait(400);
+        }
+        const fight = u.page.locator("[data-bot=encounter-fight]");
+        if (await fight.count()) {
+          await fight.first().click({ timeout: 4000 }).catch(() => {});
+        }
+        await u.wait(800);
       },
     },
   ],

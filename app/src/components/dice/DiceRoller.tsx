@@ -4,6 +4,7 @@ import { Physics, useConvexPolyhedron, usePlane } from '@react-three/cannon';
 import { IcosahedronGeometry } from 'three';
 import { Edges } from '@react-three/drei';
 import { sfx } from '../../utils/sound';
+import { d20 } from '../../utils/skillTest';
 
 // A ground plane for dice to bounce on
 function Ground() {
@@ -90,6 +91,10 @@ interface DiceRollerProps {
   onComplete: (results: number[]) => void;
 }
 
+/** How long to let the physical dice tumble before finishing the roll without
+ *  them. Long enough that a normal roll always settles first. */
+const SETTLE_LIMIT_MS = 6000;
+
 export default function DiceRoller({ numDice, onComplete }: DiceRollerProps) {
   const [results, setResults] = useState<number[]>([]);
 
@@ -116,6 +121,25 @@ export default function DiceRoller({ numDice, onComplete }: DiceRollerProps) {
       return () => clearTimeout(timer);
     }
   }, [results.length, numDice, onComplete]);
+
+  /* The dice are physical, and the physics can fail. cannon-es throws inside
+     its worker roughly one roll in four —
+       ConvexPolyhedron.clipAgainstHull → Narrowphase.convexConvex → World.step
+     — and when it does, a die may never come to rest, leaving the player on a
+     screen with spinning dice, no result and nothing to tap.
+
+     So the roll is never left to the physics alone: if the dice have not
+     settled in time, it is finished with the game's own d20(), the very
+     function the Round and combat rolls use. Nothing about the rules changes;
+     only the animation is cut short. */
+  useEffect(() => {
+    const giveUp = setTimeout(() => {
+      if (completedRef.current) return;
+      completedRef.current = true;
+      onComplete(Array.from({ length: numDice }, d20));
+    }, SETTLE_LIMIT_MS);
+    return () => clearTimeout(giveUp);
+  }, [numDice, onComplete]);
 
   return (
     <div className="fixed inset-0 z-50 pointer-events-none flex items-center justify-center bg-black/60">
