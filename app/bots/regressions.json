@@ -1,0 +1,172 @@
+{
+ "run": [],
+ "explore": [
+  {
+   "id": "x001",
+   "key": "walk@163066216",
+   "seed": 163066216,
+   "taps": 80,
+   "setup": false,
+   "found": [
+    "No way on from this screen: Dialog \"\" has only: nothing",
+    "No way on from this screen: Nothing on screen can be tapped"
+   ],
+   "added": "2026-12-20"
+  },
+  {
+   "id": "x002",
+   "key": "walk@163074135",
+   "seed": 163074135,
+   "taps": 80,
+   "setup": true,
+   "found": [
+    "No way on from this screen: Dialog \"\" has only: nothing",
+    "No way on from this screen: Nothing on screen can be tapped",
+    "No way on from this screen: Dialog \"\" has only: nothing"
+   ],
+   "added": "2026-12-20"
+  },
+  {
+   "id": "x003",
+   "key": "walk@163082054",
+   "seed": 163082054,
+   "taps": 80,
+   "setup": false,
+   "found": [
+    "No way on from this screen: Dialog \"\" has only: nothing",
+    "No way on from this screen: Nothing on screen can be tapped",
+    "No way on from this screen: Dialog \"\" has only: nothing"
+   ],
+   "added": "2026-12-20"
+  },
+  {
+   "id": "x004",
+   "key": "walk@163089973",
+   "seed": 163089973,
+   "taps": 80,
+   "setup": true,
+   "found": [
+    "No way on from this screen: Only the tab bar to tap",
+    "No way on from this screen: Only the tab bar to tap"
+   ],
+   "added": "2026-12-20"
+  },
+  {
+   "id": "x005",
+   "key": "walk@163097892",
+   "seed": 163097892,
+   "taps": 80,
+   "setup": false,
+   "found": [
+    "No way on from this screen: Dialog \"\" has only: nothing",
+    "No way on from this screen: Nothing on screen can be tapped",
+    "No way on from this screen: Only the tab bar to tap"
+   ],
+   "added": "2026-12-20"
+  },
+  {
+   "id": "x006",
+   "key": "walk@163105811",
+   "seed": 163105811,
+   "taps": 80,
+   "setup": true,
+   "found": [
+    "No way on from this screen: Dialog \"\" has only: nothing",
+    "No way on from this screen: Nothing on screen can be tapped",
+    "No way on from this screen: Dialog \"\" has only: nothing"
+   ],
+   "added": "2026-12-20"
+  },
+  {
+   "id": "x007",
+   "key": "walk@163113730",
+   "seed": 163113730,
+   "taps": 80,
+   "setup": false,
+   "found": [
+    "No way on from this screen: Dialog \"\" has only: nothing",
+    "No way on from this screen: Nothing on screen can be tapped"
+   ],
+   "added": "2026-12-20"
+  },
+  {
+   "id": "x008",
+   "key": "walk@163121649",
+   "seed": 163121649,
+   "taps": 80,
+   "setup": true,
+   "found": [
+    "No way on from this screen: Only the tab bar to tap",
+    "No way on from this screen: Dialog \"\" has only: nothing",
+    "No way on from this screen: Nothing on screen can be tapped"
+   ],
+   "added": "2026-12-20"
+  },
+  {
+   "id": "x009",
+   "key": "walk@625879533",
+   "seed": 625879533,
+   "taps": 80,
+   "setup": false,
+   "found": [
+    "A page error: Cannot read properties of undefined (reading 'length')  (after tapping \"17\")"
+   ],
+   "added": "2026-12-20"
+  },
+  {
+   "id": "x010",
+   "key": "walk@625887452",
+   "seed": 625887452,
+   "taps": 80,
+   "setup": true,
+   "found": [
+    "No way on from this screen: Only the tab bar to tap"
+   ],
+   "added": "2026-12-20"
+  },
+  {
+   "id": "x011",
+   "key": "walk@625903290",
+   "seed": 625903290,
+   "taps": 80,
+   "setup": true,
+   "found": [
+    "No way on from this screen: Only the tab bar to tap"
+   ],
+   "added": "2026-12-20"
+  },
+  {
+   "id": "x012",
+   "key": "walk@625911209",
+   "seed": 625911209,
+   "taps": 80,
+   "setup": false,
+   "found": [
+    "No way on from this screen: Only the tab bar to tap"
+   ],
+   "added": "2026-12-20"
+  },
+  {
+   "id": "x013",
+   "key": "walk@625927047",
+   "seed": 625927047,
+   "taps": 80,
+   "setup": false,
+   "found": [
+    "No way on from this screen: Only the tab bar to tap"
+   ],
+   "added": "2026-12-20"
+  },
+  {
+   "id": "x014",
+   "key": "walk@625934966",
+   "seed": 625934966,
+   "taps": 80,
+   "setup": true,
+   "found": [
+    "No way on from this screen: Only the tab bar to tap"
+   ],
+   "added": "2026-12-20"
+  }
+ ]
+}

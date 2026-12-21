@@ -387,7 +387,13 @@ module.exports = {
   help: "button:has(> svg.lucide-circle-question-mark)",
   // Every modal in the app is a full-screen fixed overlay (alerts, Level Up, the
   // death panel, the Epilogue).
-  dialog: ".fixed.inset-0",
+  // Real dialogs only. ".fixed.inset-0" also matched two things that are not
+  // dialogs at all and made free exploration report "a dialog with nothing in
+  // it" on every tab: the 3D dice canvas, which is deliberately
+  // `pointer-events-none` so a person taps straight through it, and the
+  // "Rolling…" placeholder shown while that chunk loads. Both carry
+  // `pointer-events-none` or no controls by design.
+  dialog: "[role=dialog], .fixed.inset-0:not(.pointer-events-none):not(.z-\\[60\\])",
   screen: "main",
 
   // A screen's name, for grouping findings: the tab, and on the Round tab the
