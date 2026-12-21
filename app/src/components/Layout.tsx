@@ -5,9 +5,12 @@ import OracleWidget from './OracleWidget';
 import MuseWidget from './MuseWidget';
 import DeathModal from './DeathModal';
 import TutorialOverlay from './TutorialOverlay';
+import { useRoomForFloatingButtons } from '../hooks/useRoomForFloatingButtons';
+import { ToolDockBar } from './ToolDock';
 import { useGameState } from '../store/gameState';
 
 export default function Layout() {
+  const roomForButtons = useRoomForFloatingButtons();
   const {
     hp, maxHp, rads, ap, maxAp, luck, maxLuck, combatActive,
     supplies, caps, level, xp, round, day, stage, currentSector, inDanger,
@@ -31,6 +34,15 @@ export default function Layout() {
   return (
     <div className="h-screen w-full bg-[#051a05] text-[#14FF00] font-mono overflow-hidden select-none flex flex-col relative">
       <div className="crt-overlay" />
+      {/* The tab bar is the last thing in the document, so reaching it by
+          keyboard cost 34 Tab presses from the top of a screen. This is the
+          usual way out: hidden until it is focused, first in the order. */}
+      <a
+        href="#tab-bar"
+        className="sr-only focus:not-sr-only focus:absolute focus:z-[70] focus:top-2 focus:left-2 focus:bg-black focus:text-[#14FF00] focus:border-2 focus:border-[#14FF00] focus:px-3 focus:py-2 focus:uppercase"
+      >
+        Skip to the tabs
+      </a>
       <DeathModal />
       
       {/* Header */}
@@ -68,7 +80,12 @@ export default function Layout() {
       </header>
 
       {/* Dynamic Content Area */}
-      <main className="flex-1 overflow-y-auto px-4 pt-4 pb-20 custom-scrollbar">
+      {/* The floating buttons hover over the bottom corners, so the content
+          reserves room for them: without it they sat on top of the quest text
+          on the Round screen, gear names in Inventory and the Vault-Tec record
+          in the Journal. The tallest stack (Muse above Oracle) reaches about
+          140px into this area. No extra room when they are hidden. */}
+      <main className={`flex-1 overflow-y-auto px-4 pt-4 custom-scrollbar ${roomForButtons ? 'pb-40' : 'pb-4'}`}>
         <Outlet />
         {/* In the flow, after the screen's own content. As a floating panel it
             sat on top of whatever was near the bottom of the page and
@@ -86,7 +103,11 @@ export default function Layout() {
       {!combatActive && <MuseWidget />}
 
       {/* Bottom Navigation Bar */}
-      <nav className="border-t-2 border-[#14FF00] bg-black">
+      <nav id="tab-bar" tabIndex={-1} className="border-t-2 border-[#14FF00] bg-black">
+        {/* Where the three tools dock when they cannot float. It belongs
+            inside the nav: like the tab bar it is chrome that is always there,
+            not part of the screen's own content. */}
+        {!combatActive && !roomForButtons && <ToolDockBar />}
         <ul className="flex items-stretch px-1 py-2">
           {navItems.map((item) => (
             <li key={item.name} className="flex-1 min-w-0 text-center">

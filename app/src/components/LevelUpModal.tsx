@@ -84,7 +84,7 @@ export default function LevelUpModal({ onClose }: Props) {
   const visiblePerks = filter === 'available' ? PERKS.filter(canTake) : PERKS;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
+    <div role="dialog" aria-modal="true" aria-label="Level up" className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
       <div className="relative bg-black border-2 border-[#14FF00] w-full max-w-lg p-4 uppercase max-h-[85vh] flex flex-col">
         <div className="flex justify-between items-center border-b-2 border-[#14FF00] pb-2 mb-3">
           <h2 className="text-xl font-bold">Level Up — Choose a Perk</h2>

@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useRoomForFloatingButtons } from '../hooks/useRoomForFloatingButtons';
+import { ToolTrigger, dockedClass } from './ToolDock';
 import { useGameState } from '../store/gameState';
 import type { Special } from '../store/gameState';
 import DiceRoller from './dice/LazyDiceRoller';
@@ -6,6 +8,7 @@ import { Dices } from 'lucide-react';
 import { sfx } from '../utils/sound';
 
 export default function SkillTestModal() {
+  const roomForButtons = useRoomForFloatingButtons();
   const [isOpen, setIsOpen] = useState(false);
   const [isRolling, setIsRolling] = useState(false);
   const [testResult, setTestResult] = useState<{
@@ -79,17 +82,24 @@ export default function SkillTestModal() {
 
   return (
     <>
-      <button 
-        onClick={() => setIsOpen(true)}
-        aria-label="Make a Skill Test"
-        data-ux="chrome"
-        className="fixed bottom-20 right-4 w-14 h-14 bg-black border-2 border-[#14FF00] rounded-full flex items-center justify-center text-[#14FF00] hover:bg-[#14FF00] hover:text-black transition-colors z-40 shadow-[0_0_15px_#14FF00]"
-      >
-        <Dices size={28} />
-      </button>
+      {/* Floating where there is room for it; in the dock above the tab bar
+          where there is not — never gone, which is what used to happen. */}
+      <ToolTrigger docked={!roomForButtons}>
+        <button
+          onClick={() => setIsOpen(true)}
+          aria-label="Make a Skill Test"
+          data-ux="chrome"
+          className={roomForButtons
+            ? "fixed bottom-20 right-4 w-14 h-14 bg-black border-2 border-[#14FF00] rounded-full flex items-center justify-center text-[#14FF00] hover:bg-[#14FF00] hover:text-black transition-colors z-40 shadow-[0_0_15px_#14FF00]"
+            : `${dockedClass} border-[#14FF00] text-[#14FF00] hover:bg-[#14FF00] hover:text-black`}
+        >
+          <Dices size={roomForButtons ? 28 : 16} className="shrink-0" />
+          {!roomForButtons && <span className="truncate">Skill Test</span>}
+        </button>
+      </ToolTrigger>
 
       {isOpen && !isRolling && !testResult && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
+        <div role="dialog" aria-modal="true" aria-label="Skill Test" className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
           <div className="bg-black border-2 border-[#14FF00] w-full max-w-sm p-4 uppercase">
             <h2 className="text-xl font-bold border-b-2 border-[#14FF00] pb-2 mb-4 text-center">Skill Test</h2>
 
@@ -160,16 +170,21 @@ export default function SkillTestModal() {
 
               <div className="text-center font-bold">ROLLING {totalDice}d20</div>
 
+              {/* Three outlined controls of the same weight read as three
+                  equal choices — the UX bots could not tell which one this
+                  panel was asking for. Rolling is the point of the panel, so
+                  it is filled and wider; Cancel steps back to a quiet link,
+                  and the two Difficulty steppers stay what they are. */}
               <div className="flex gap-2 pt-4">
-                <button 
+                <button
                   onClick={() => setIsOpen(false)}
-                  className="flex-1 border-2 border-[#14FF00] p-3 hover:bg-[#14FF00] hover:text-black transition-colors"
+                  className="px-4 min-h-11 border border-[#14FF00]/50 text-[#14FF00]/80 hover:bg-[#14FF00] hover:text-black transition-colors"
                 >
                   Cancel
                 </button>
-                <button 
+                <button
                   onClick={handleInitiate}
-                  className="flex-1 border-2 border-[#14FF00] p-3 bg-[#051a05] hover:bg-[#14FF00] hover:text-black transition-colors animate-pulse"
+                  className="flex-1 border-2 border-[#14FF00] bg-[#14FF00] text-black font-bold p-3 hover:bg-[#14FF00]/80 transition-colors animate-pulse"
                 >
                   Initiate
                 </button>

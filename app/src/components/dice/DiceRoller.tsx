@@ -4,6 +4,7 @@ import { Physics, useConvexPolyhedron, usePlane } from '@react-three/cannon';
 import { IcosahedronGeometry } from 'three';
 import { Edges } from '@react-three/drei';
 import { sfx } from '../../utils/sound';
+import { d20 } from '../../utils/skillTest';
 
 // A ground plane for dice to bounce on
 function Ground() {
@@ -29,16 +30,35 @@ function Walls() {
   return null;
 }
 
+// The d20's shape, for drawing AND for the physics engine.
+//
+// IcosahedronGeometry is NOT indexed: three.js builds it from PolyhedronGeometry,
+// which writes 60 positions — twenty triangles, three corners each, every corner
+// repeated five times — and never calls setIndex. So `geo.index` is null, and
+// the old `geo.index?.array || []` was always EMPTY: the physics engine was
+// handed a convex hull of 60 points and ZERO faces, and cannon-es threw
+// "Cannot read properties of undefined (reading 'length')" out of
+// clipAgainstHull the moment two dice touched. That is the intermittent crash
+// that could leave the Skill Test panel with neither a form nor a result.
+//
+// A convex hull wants each corner ONCE, so the repeats are folded together
+// here and the faces built from what is left: 12 vertices, 20 faces.
 const geo = new IcosahedronGeometry(1, 0);
-const verticesArray = Array.from(geo.attributes.position.array);
+const positions = geo.attributes.position.array;
 const vertices: [number, number, number][] = [];
-for (let i = 0; i < verticesArray.length; i += 3) {
-  vertices.push([verticesArray[i], verticesArray[i+1], verticesArray[i+2]]);
-}
-const indicesArray = Array.from(geo.index?.array || []);
 const indices: [number, number, number][] = [];
-for (let i = 0; i < indicesArray.length; i += 3) {
-  indices.push([indicesArray[i], indicesArray[i+1], indicesArray[i+2]]);
+const seen = new Map<string, number>();
+const corner = (i: number): number => {
+  const p: [number, number, number] = [positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]];
+  const key = p.map((n) => n.toFixed(4)).join(",");
+  const had = seen.get(key);
+  if (had !== undefined) return had;
+  seen.set(key, vertices.length);
+  vertices.push(p);
+  return vertices.length - 1;
+};
+for (let i = 0; i < geo.attributes.position.count; i += 3) {
+  indices.push([corner(i), corner(i + 1), corner(i + 2)]);
 }
 
 function D20({ position, onRest, resultValue }: { position: [number, number, number], onRest: (val: number) => void, resultValue: number }) {
@@ -90,6 +110,10 @@ interface DiceRollerProps {
   onComplete: (results: number[]) => void;
 }
 
+/** How long to let the physical dice tumble before finishing the roll without
+ *  them. Long enough that a normal roll always settles first. */
+const SETTLE_LIMIT_MS = 6000;
+
 export default function DiceRoller({ numDice, onComplete }: DiceRollerProps) {
   const [results, setResults] = useState<number[]>([]);
 
@@ -116,6 +140,25 @@ export default function DiceRoller({ numDice, onComplete }: DiceRollerProps) {
       return () => clearTimeout(timer);
     }
   }, [results.length, numDice, onComplete]);
+
+  /* The dice are physical, and the physics can fail. cannon-es throws inside
+     its worker roughly one roll in four —
+       ConvexPolyhedron.clipAgainstHull → Narrowphase.convexConvex → World.step
+     — and when it does, a die may never come to rest, leaving the player on a
+     screen with spinning dice, no result and nothing to tap.
+
+     So the roll is never left to the physics alone: if the dice have not
+     settled in time, it is finished with the game's own d20(), the very
+     function the Round and combat rolls use. Nothing about the rules changes;
+     only the animation is cut short. */
+  useEffect(() => {
+    const giveUp = setTimeout(() => {
+      if (completedRef.current) return;
+      completedRef.current = true;
+      onComplete(Array.from({ length: numDice }, d20));
+    }, SETTLE_LIMIT_MS);
+    return () => clearTimeout(giveUp);
+  }, [numDice, onComplete]);
 
   return (
     <div className="fixed inset-0 z-50 pointer-events-none flex items-center justify-center bg-black/60">

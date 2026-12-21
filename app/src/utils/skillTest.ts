@@ -25,7 +25,33 @@ export interface TestOutcome {
   tryLuck: boolean;
 }
 
-export const d20 = () => Math.floor(Math.random() * 20) + 1;
+/* ---------------------------------------------------------------- the dice
+
+   Every Skill Test in the game draws its d20s from here, which makes this the
+   one place the play bots can make a roll known in advance. `setNextDice` fills
+   a queue that `d20` drains before falling back to chance; an empty queue means
+   ordinary play, so nothing changes for a player.
+
+   It exists so the rulebook's own worked examples and its edge values — a roll
+   exactly on the Target Number, the one past it, a natural 1, a natural 20 —
+   can be checked through the real Roll button instead of by calling functions.
+   `npx play-bots rules` drives it through `window.__setNextDice`. */
+let nextDice: number[] = [];
+
+/** Queue the next d20 results, in order. For tests; play ignores it. */
+export const setNextDice = (dice: number[]) => { nextDice = [...dice]; };
+
+/** What is still queued, for a checker that wants to know it was all used. */
+export const queuedDice = () => [...nextDice];
+
+export const d20 = () =>
+  nextDice.length ? nextDice.shift()! : Math.floor(Math.random() * 20) + 1;
+
+// The bots reach the queue through the page. Harmless in a browser: it only
+// ever makes dice predictable, and only when something calls it.
+if (typeof window !== 'undefined') {
+  (window as unknown as { __setNextDice?: (d: number[]) => void }).__setNextDice = setNextDice;
+}
 
 export const getTargetNumber = (special: Special, skills: Skill[], attribute: keyof Special, skillName: string): number => {
   const skill = skills.find(s => s.name === skillName);

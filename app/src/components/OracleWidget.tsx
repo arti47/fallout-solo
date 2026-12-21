@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { HelpCircle, X } from 'lucide-react';
 import DiceRoller from './dice/LazyDiceRoller';
 import AnswerBox from './AnswerBox';
+import { useRoomForFloatingButtons } from '../hooks/useRoomForFloatingButtons';
+import { ToolTrigger, dockedClass } from './ToolDock';
 import { useGameState } from '../store/gameState';
 import { sfx } from '../utils/sound';
 
@@ -35,6 +37,7 @@ const decide = (name: Probability['name'], rolls: number[]): { isYes: boolean; d
 };
 
 export default function OracleWidget() {
+  const roomForButtons = useRoomForFloatingButtons();
   const [isOpen, setIsOpen] = useState(false);
   const [isRolling, setIsRolling] = useState(false);
   const [activeProbability, setActiveProbability] = useState<Probability | null>(null);
@@ -84,17 +87,26 @@ export default function OracleWidget() {
 
   return (
     <>
-      <div data-ux="chrome" className="fixed bottom-20 left-4 z-40 flex flex-col-reverse items-start gap-2">
+      <ToolTrigger docked={!roomForButtons}>
+      <div data-ux="chrome" className={roomForButtons
+        ? "fixed bottom-20 left-4 z-40 flex flex-col-reverse items-start gap-2"
+        : "contents"}>
         <button
           onClick={() => setIsOpen(!isOpen)}
           aria-label={isOpen ? 'Close the Oracle' : 'Ask the Oracle a yes/no question'}
-          className="w-14 h-14 bg-black border-2 border-[#14FF00] rounded-full flex items-center justify-center text-[#14FF00] hover:bg-[#14FF00] hover:text-black transition-colors shadow-[0_0_15px_#14FF00]"
+          className={roomForButtons
+            ? "w-14 h-14 bg-black border-2 border-[#14FF00] rounded-full flex items-center justify-center text-[#14FF00] hover:bg-[#14FF00] hover:text-black transition-colors shadow-[0_0_15px_#14FF00]"
+            : `${dockedClass} border-[#14FF00] text-[#14FF00] hover:bg-[#14FF00] hover:text-black`}
         >
-          {isOpen ? <X size={28} /> : <HelpCircle size={28} />}
+          {isOpen ? <X size={roomForButtons ? 28 : 16} className="shrink-0" /> : <HelpCircle size={roomForButtons ? 28 : 16} className="shrink-0" />}
+          {!roomForButtons && <span className="truncate">Oracle</span>}
         </button>
 
+        {/* Docked, the strip is a row of three buttons: the question list
+            cannot sit inside it, so it lifts off above the strip instead. */}
         {isOpen && (
-          <div className="bg-black border-2 border-[#14FF00] p-3 flex flex-col gap-2 mb-2 animate-in fade-in slide-in-from-bottom-4 shadow-[0_0_15px_#14FF00]">
+          <div className={`bg-black border-2 border-[#14FF00] p-3 flex flex-col gap-2 mb-2 animate-in fade-in slide-in-from-bottom-4 shadow-[0_0_15px_#14FF00] ${
+            roomForButtons ? '' : 'fixed left-2 right-2 bottom-28 z-50 max-h-[60vh] overflow-y-auto'}`}>
             <div className="text-center font-bold text-sm opacity-80 border-b border-[#14FF00] pb-1 uppercase">Ask Oracle</div>
             {PROBABILITIES.map(prob => (
               <button
@@ -108,9 +120,10 @@ export default function OracleWidget() {
           </div>
         )}
       </div>
+      </ToolTrigger>
 
       {result && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
+        <div role="dialog" aria-modal="true" aria-label="The Oracle answers" className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
           <div className="bg-black border-2 border-[#14FF00] w-full max-w-sm p-6 text-center uppercase shadow-[0_0_15px_#14FF00]">
             <div className="opacity-80 text-sm mb-2">ORACLE SAYS</div>
             <h2 className={`text-4xl font-bold mb-1 ${result.isYes ? 'text-[#14FF00]' : 'text-red-500'}`}>

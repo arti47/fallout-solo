@@ -12,6 +12,8 @@ const ref = require("./referee");
 const ux = require("./ux");
 const rules = require("./rules");
 const mutants = require("./mutants");
+const rulebook = require("./rulebook");
+const ui = require("./ui");
 
 const MODES = ["solo"];
 
@@ -33,19 +35,14 @@ module.exports = {
   seats: () => [{ role: "player", seat: 1 }],
   network: () => null,          // solo game, one device
 
-  // Start from a clean save every run so a session is reproducible from its
-  // seed -- but ONLY on the first page load. This script is re-injected on
-  // every navigation, so clearing unconditionally also wiped the save whenever
-  // a scenario (or the app's own update reload) navigated mid-run. The browser
-  // context is fresh per run, so the sessionStorage flag is too.
-  initScript() {
-    return `(() => { try {
-      if (!sessionStorage.getItem("bots-fresh-save")) {
-        localStorage.clear();
-        sessionStorage.setItem("bots-fresh-save", "1");
-      }
-    } catch (_) {} })();`;
-  },
+  // No initScript. This used to clear localStorage "so a session is
+  // reproducible from its seed", but play-bots opens a fresh browser context
+  // for every run, so there is never anything to clear — and the clearing cost
+  // real coverage: it wiped the saved game the health checks restore, and fired
+  // again whenever a check opened a new context mid-run, which is what
+  // "a saved game doesn't open cleanly" and "play couldn't carry on after the
+  // new version" were both reporting. Removed rather than guarded: a hook that
+  // only ever destroys state the harness just set up has no job here.
 
   // The core's names → this app's tags.
   screenMap: {
@@ -53,6 +50,15 @@ module.exports = {
     "nav-stats": { css: "nav a[href$='/stats']" },
     "nav-round": { css: "nav a[href$='/round']" },
     "nav-data": { css: "nav a[href$='/data']" },
+    "nav-gear": { css: "nav a[href$='/inventory']" },
+    "nav-map": { css: "nav a[href$='/map']" },
+    "nav-journal": { css: "nav a[href$='/journal']" },
+    "nav-codex": { css: "nav a[href$='/codex']" },
+    // The Skill Test panel: the one place a test can be set up exactly, which
+    // is how the rulebook checks drive the book's worked examples.
+    "skill-test": { css: '[aria-label="Make a Skill Test"]' },
+    "diff-up": { css: '[aria-label="Raise the Difficulty"]' },
+    "diff-down": { css: '[aria-label="Lower the Difficulty"]' },
   },
 
   // What each play style leans towards in this game.
@@ -69,7 +75,29 @@ module.exports = {
     await ctx.act(p, "roll a Vault Dweller and leave the Vault", async () => {
       await ctx.screen.waitFor("quick-start", null, 6000);
       await ctx.need(p, "quick-start", null, "Start a character:");
-      await F.wait(ctx, 700);
+      // "YOUR STORY BEGINS" introduces the Dweller and their quest, and it
+      // does not always arrive within a fixed pause: after a mid-run reload
+      // (the health bots' "a new version mid-game") it came up AFTER the one
+      // closeDialogs here, sat over the Director, and the next beat read the
+      // screen as having nothing to do. So wait for it rather than guess.
+      let quiet = 0;
+      for (let i = 0; i < 14 && quiet < 3; i++) {
+        await F.wait(ctx, 350);
+        const open = await ctx.screen.page.evaluate(() => !!document.querySelector("[role=dialog]")).catch(() => false);
+        if (open) {
+          quiet = 0;
+          await ctx.screen.closeDialogs(3);
+          // closeDialogs only knows [data-bot=ack] and [aria-label=Dismiss],
+          // and the app-wide alert's only button is a plain "OK" with neither.
+          // Press it by what it says, the way a person does.
+          await ctx.screen.page.getByRole("dialog").getByRole("button", { name: /^(OK|Proceed)$/i })
+            .first().click({ timeout: 1500 }).catch(() => {});
+          continue;
+        }
+        // Three clear looks in a row before moving on: the dialog does not
+        // always arrive in the same beat, and leaving it up stalls the run.
+        if (await F.vitals(ctx)) quiet++;
+      }
       await ctx.screen.closeDialogs(3);
       await F.wait(ctx, 400);
       const v = await F.vitals(ctx);
@@ -152,6 +180,10 @@ module.exports = {
   // The rulebook, rule by rule, and the planted bugs that prove the checks bite.
   rules,
   mutants,
+  // What the book says, checked through the real screen (npx play-bots rules).
+  rulebook,
+  // Every screen, looked at (npx play-bots ui).
+  ui,
 
   // Checked after every action the bots take.
   async invariants(ctx) {

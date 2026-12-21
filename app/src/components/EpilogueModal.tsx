@@ -79,7 +79,7 @@ export default function EpilogueModal({ kind, onClose }: EpilogueModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-[65] bg-black/95 overflow-y-auto custom-scrollbar">
+    <div role="dialog" aria-modal="true" aria-label="Epilogue" className="fixed inset-0 z-[65] bg-black/95 overflow-y-auto custom-scrollbar">
       <div className="min-h-full flex items-start justify-center p-4 py-8">
         <div className={`w-full max-w-lg border-2 bg-black p-5 space-y-5 ${meta.accent}`}>
           {/* Header */}

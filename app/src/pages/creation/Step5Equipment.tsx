@@ -98,7 +98,7 @@ export default function Step5Equipment({ onComplete }: { onComplete?: () => void
       )}
 
       <div className="mt-4 border border-[#14FF00] p-4 bg-[#051a05]">
-        <h4 className="font-bold mb-2 opacity-80">STARTING INVENTORY:</h4>
+        <h3 className="font-bold mb-2 opacity-80">STARTING INVENTORY:</h3>
         <ul className="space-y-1">
           {gear.map(item => (
             <li key={item.id} className="flex justify-between border-b border-[#14FF00]/30 pb-1">

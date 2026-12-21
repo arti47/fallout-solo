@@ -742,7 +742,7 @@ function ActionResolver({ action, onDone, onFoes }: { action: GameAction; onDone
                         removeGear(item.id);
                         appendJournal(`Sold ${item.name} for ${item.value ?? 1} Stack(s) of Caps.`);
                       }}
-                      className="border border-amber-400 text-amber-400 px-2 py-0.5 hover:bg-amber-400 hover:text-black uppercase"
+                      className="border border-amber-400 text-amber-400 px-3 min-h-11 shrink-0 hover:bg-amber-400 hover:text-black uppercase"
                     >
                       Sell (+{item.value ?? 1} ⛃)
                     </button>

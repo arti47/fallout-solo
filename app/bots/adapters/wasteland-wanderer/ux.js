@@ -17,6 +17,17 @@
 // First launch: one tap rolls a whole rules-legal Dweller (all seven stages).
 // ---------------------------------------------------------------------------
 async function firstRun(u) {
+  // Since 1.7.0 the newcomer plays every task THREE times on the same device
+  // (the learning curve), and the app is only a first launch the first time:
+  // after that the Dweller exists and the app opens straight into their game.
+  // So this is "get me to the play screen", not "create a character".
+  if (!(await u.sees("Play now — roll everything for me"))) {
+    if (!(await u.sees("Do this next"))) {
+      await u.tap("Round", { why: "Coming back to a Dweller who already exists, you go to the play screen" });
+    }
+    return "resumed";
+  }
+
   await u.tap("Play now — roll everything for me");
   // The intro dialog may already be gone: Escape closes it now (a sweep
   // finding — it is aria-modal, so Escape has to work), and the personas with
@@ -27,6 +38,27 @@ async function firstRun(u) {
   if (introStillOpen) {
     await u.tap("OK", { why: "The app introduces your Dweller and their quest before play starts" });
   }
+  return "created";
+}
+
+/** Wipe the device back to a blank Vault-Tec Registration, through the app's
+ *  own controls — two warnings deep in Data, exactly as a person does it.
+ *  Only ever needed on a repeat attempt, when a Dweller already exists. */
+async function startOver(u) {
+  await u.tap("Data");
+  await u.tap("Hard Reset (Wipe Data)");
+  await u.tap("Proceed");
+  const home = new URL("/index.html", u.page.url()).href;
+  // The second Proceed wipes and reloads the page out from under the tap, so
+  // the settle that normally follows it has nothing left to talk to.
+  await u.tap("Proceed").catch(() => {});
+  await u.page.waitForLoadState("load").catch(() => {});
+  // That reload lands on whatever route you were on — /data — and the bots'
+  // static server answers a deep route with a bare "not found" (the app's own
+  // SPA fallback is a GitHub Pages file this server never serves). Go in
+  // through the front door, which is where a person reopening the app lands.
+  await u.page.goto(home, { waitUntil: "load" }).catch(() => {});
+  await u.wait(700);
 }
 
 /** The game's state, read from the header the way the bots' referee reads it. */
@@ -72,9 +104,6 @@ async function fight(u, maxTurns = 18) {
     const v = await vitals(u);
     if (!v || !v.combat) return "over";
 
-    // Dropping to 0 HP puts the death panel over the board.
-    if (await u.sees("Live on")) { await u.tap("Live on"); continue; }
-
     // The spotlight panels. They are all z-50 siblings, so the LAST one in the
     // document is the one painted on top and the only one a finger can reach —
     // take that one, never a guessed priority. Two of them show a button
@@ -94,6 +123,17 @@ async function fight(u, maxTurns = 18) {
     if (panel && panel.tag === "combat-finish") { await u.tap({ tag: "combat-finish", label: "Continue (the fight is over)" }); return "ended"; }
     if (panel && panel.tag === "combat-continue") { await u.tap({ tag: "combat-continue", label: "Continue (read the roll)" }, { result: true }); continue; }
     if (panel && panel.tag === "additional-done") { await u.tap("Done — foes act"); continue; }
+
+    // Dropping to 0 HP puts the death panel over the board — but only once
+    // nothing else is on top of it. A hit that takes the last HP raises the
+    // ENDURE panel AND the death panel together, ENDURE in front; reaching
+    // past it for "Live on" taps the ENDURE button instead, which is the app
+    // behaving correctly and the bot reading the stack upside down.
+    // The ENDURE panel does not always carry its test tag; what settles it is
+    // what is actually on screen. Whenever both are up, ENDURE is the one in
+    // front, so take that and let the death panel come round again after it.
+    if (await u.sees("ENDURE!")) { await u.tap("ENDURE!", { result: true }); continue; }
+    if (await u.sees("Live on")) { await u.tap("Live on"); continue; }
 
     // The foes' beat resolves on its own after about a second — a person just
     // watches it, so wait rather than spend a tap. Only press the skip if the
@@ -144,7 +184,10 @@ async function beat(u) {
   const step = await director(u);
   if (!step) {
     // The Director shows a read-only note while combat or a death drives itself.
-    if (await u.sees("Live on")) { await u.tap("Live on"); return "survived"; }
+    // "Live on" is only reachable when nothing is stacked over it: a blow that
+    // takes the last HP raises the ENDURE panel in front of the death panel,
+    // and reaching past it taps ENDURE instead. Let fight() work the stack.
+    if ((await u.sees("Live on")) && !(await u.sees("ENDURE!"))) { await u.tap("Live on"); return "survived"; }
     const v = await vitals(u);
     if (v && v.combat) { await fight(u); return "fight"; }
     return null;
@@ -179,8 +222,8 @@ module.exports = {
     { id: "start-playing", goal: "Open the app for the first time and get into the game",
       budget: { taps: 3, seconds: 25 },
       async run(u) {
-        await firstRun(u);
-        await u.expect("Round 1", "One tap should be enough to be playing");
+        const how = await firstRun(u);
+        if (how === "created") await u.expect("Round 1", "One tap should be enough to be playing");
         await u.expect("[data-bot=next-step]", "The app should say what to do next, unprompted");
       } },
 
@@ -255,6 +298,11 @@ module.exports = {
     { id: "build-your-own", goal: "Build your own Vault Dweller instead of rolling one",
       budget: { taps: 34, seconds: 150 },
       async run(u) {
+        // Building a SECOND Dweller (the learning-curve attempts): the app is
+        // holding the first one, and the only road back to a blank Vault-Tec
+        // Registration is the wipe in Data, behind two warnings. Those
+        // warnings are the point — see ux.accept, "not-easier".
+        if (!(await u.sees("Roll Vault (All Steps)"))) await startOver(u);
         await u.tap("Roll Vault (All Steps)");
         await u.tap("Next Step");
         await u.expect("Stage 2", "Rolling the Vault should move you on to S.P.E.C.I.A.L.");
@@ -264,11 +312,17 @@ module.exports = {
         await u.expect("Stage 3", "A legal spread should let you past S.P.E.C.I.A.L.");
 
         await u.tap("Roll the G.O.A.T.");
-        // Both of these must be findable by what they DO, not by position.
-        // A quick double tap toggles a tag straight back off, so tag until the
-        // counter agrees rather than assuming one tap per skill.
+        // Both of these must be findable by what they DO, not by position. Read
+        // which skills are already tagged off the controls themselves (each one
+        // carries aria-pressed) rather than off the "TAGS: n/2" counter: that
+        // counter is plain text, not a control, so u.sees cannot see it, and
+        // counting taps instead goes wrong the moment the G.O.A.T. hands you a
+        // tag for free or an impatient double tap toggles one back off.
+        const tagged = () => u.eval(() => [...document.querySelectorAll("button[aria-pressed]")]
+          .filter((b) => /^Tag /.test(b.getAttribute("aria-label") || ""))
+          .filter((b) => b.getAttribute("aria-pressed") === "true").length);
         for (const skill of ["Athletics", "Barter", "Medicine", "Repair"]) {
-          if (await u.sees("2/2")) break;
+          if ((await tagged()) >= 2) break;
           await u.tap(`Tag ${skill}`);
         }
         await u.expect("2/2", "The screen should show both Tag Skills chosen");
@@ -370,6 +424,34 @@ module.exports = {
   ],
 
   // ---------------------------------------------------------------------------
+  // The rulebook's own words (new in 1.7.0). Each `use` is a word Wasteland
+  // Wanderer actually uses; each `not` is a word from some other game that
+  // appears NOWHERE in the book — checked by counting whole words across all
+  // seven chapters, so nothing here is a judgement call. An app that starts
+  // calling a Target Number a "difficulty class" has drifted off the book, and
+  // a player reading along in the rulebook would stop being able to follow it.
+  // ---------------------------------------------------------------------------
+  terms: [
+    // Chapter 4, How to Play — the Skill Test and its numbers.
+    { use: "Target Number", not: ["difficulty class", "DC", "save DC"] },
+    { use: "Skill Test", not: ["ability check", "saving throw"] },
+    { use: "Complication", not: ["fumble", "critical failure", "botch"] },
+    { use: "Luck Point", not: ["fate point", "hero point", "inspiration"] },
+    { use: "HP", not: ["hit points", "hitpoints"] },
+    { use: "S.P.E.C.I.A.L.", not: ["ability score", "stat block"] },
+    // Chapter 3, Character Creation — who you are and what you take with you.
+    { use: "Dweller", not: ["player character", "avatar"] },
+    { use: "Perk", not: ["feat", "talent tree"] },
+    // Chapter 5, Telling Your Story, and Chapter 7's tables — the world.
+    { use: "Foe", not: ["monster", "mob", "creature card"] },
+    { use: "Settlement", not: ["village", "hamlet"] },
+    { use: "Square", not: ["tile", "hex"] },
+    { use: "Caps", not: ["gold", "credits", "gold pieces"] },
+    { use: "Supplies", not: ["rations", "provisions"] },
+    { use: "Stimpak", not: ["potion", "health potion", "medkit"] },
+  ],
+
+  // ---------------------------------------------------------------------------
   // Where things are on screen. CSS only — no app code is read.
   // ---------------------------------------------------------------------------
   // Words the screen itself explains: the collapsible "What to do here" panel on
@@ -387,7 +469,13 @@ module.exports = {
   help: "button:has(> svg.lucide-circle-question-mark)",
   // Every modal in the app is a full-screen fixed overlay (alerts, Level Up, the
   // death panel, the Epilogue).
-  dialog: ".fixed.inset-0",
+  // Real dialogs only. ".fixed.inset-0" also matched two things that are not
+  // dialogs at all and made free exploration report "a dialog with nothing in
+  // it" on every tab: the 3D dice canvas, which is deliberately
+  // `pointer-events-none` so a person taps straight through it, and the
+  // "Rolling…" placeholder shown while that chunk loads. Both carry
+  // `pointer-events-none` or no controls by design.
+  dialog: "[role=dialog], .fixed.inset-0:not(.pointer-events-none):not(.z-\\[60\\])",
   screen: "main",
 
   // A screen's name, for grouping findings: the tab, and on the Round tab the
@@ -401,6 +489,13 @@ module.exports = {
     // fallback (public/404.html) for this, which that server never serves.
     if (!document.getElementById("root")) return "server 404 (not the app)";
     const seg = location.pathname.split("/").filter(Boolean).pop() || "stats";
+    // Reading a chapter of the rulebook: the only control is "Codex Index",
+    // which is a way BACK, so the screen reads as a dead end. It is not one —
+    // it is a page of the book, and the end of what there is to do here — so
+    // name it apart from the Codex contents page and list it in ux.ends.
+    if (seg === "codex" && /codex index/i.test(document.querySelector("main")?.innerText || "")) {
+      return "Codex — reading a chapter";
+    }
     const name = { round: "Round", stats: "Stats", inventory: "Inventory", data: "Data", map: "Map", journal: "Journal", codex: "Codex", creation: "Creation" }[seg] || seg;
     const v = document.querySelector("[data-bot=vitals]");
     if (!v) return name;
@@ -444,7 +539,7 @@ module.exports = {
   screens: ["Creation", "Round · Travel", "Round · Encounter", "Round · Action", "Stats", "Data", "Codex"],
 
   // Screens where there is nothing more to do, on purpose.
-  ends: ["Epilogue", "You Settle Down", "The Quest Is Done", "This Is It"],
+  ends: ["Epilogue", "You Settle Down", "The Quest Is Done", "This Is It", "Codex . reading a chapter"],
 
   // Findings looked at and deliberately accepted. Each one is a design choice,
   // with the reason: they stop failing the run, but stay on the record here.
@@ -507,6 +602,14 @@ module.exports = {
     // worth watching, because a sharp rise means the app has grown new jargon
     // rather than that the game has.
     { kind: "jargon" },
+
+    // New in 1.7.0: the newcomer plays each task three times and the later
+    // goes must never cost more taps. Building a second Dweller is the one
+    // place where it does, and on purpose: the app is holding your first one,
+    // so starting over begins with HARD RESET and two warnings that a
+    // first-time player never sees. Deleting a character on three taps with no
+    // warnings would be the worse app.
+    { kind: "not-easier", screen: "build-your-own" },
 
     // Not an app fault: the check bumps sw.js through a Playwright route, but a
     // service worker's own update fetch bypasses page routes, so the browser
