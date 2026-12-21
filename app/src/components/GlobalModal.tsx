@@ -1,8 +1,11 @@
 import { useEffect } from 'react';
 import { useUIState } from '../store/uiState';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 export default function GlobalModal() {
   const { modal, closeModal } = useUIState();
+  // Focus goes into the dialog and stays there until it closes.
+  const box = useDialogFocus<HTMLDivElement>(!!modal);
 
   // A dialog with aria-modal must close on Escape; without it a keyboard or
   // screen-reader user has no way out but to find the button.
@@ -24,6 +27,7 @@ export default function GlobalModal() {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 font-mono">
       <div
+        ref={box}
         role="dialog"
         aria-modal="true"
         aria-labelledby="global-modal-title"

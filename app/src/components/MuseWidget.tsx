@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Sparkles, RefreshCw } from 'lucide-react';
 import AnswerBox from './AnswerBox';
 import { useRoomForFloatingButtons } from '../hooks/useRoomForFloatingButtons';
+import { ToolTrigger, dockedClass } from './ToolDock';
 import { useGameState } from '../store/gameState';
 import { rollMusePair } from '../data/museTable';
 import { sfx } from '../utils/sound';
@@ -47,25 +48,27 @@ export default function MuseWidget() {
   const roll = () => { setResult(null); setPhase('rolling'); };
   const close = () => { setPhase('idle'); setResult(null); };
 
-  // No room on this screen: the button would sit on top of the content.
-  if (!roomForButtons) return null;
-
   return (
     <>
       {/* Floating button — sits just above the Oracle FAB (which is at bottom-20). */}
-      <button
-        onClick={roll}
-        disabled={phase === 'rolling'}
-        aria-label="Consult the Wanderer's Muse"
-        data-ux="chrome"
-        className="fixed bottom-[9.25rem] left-4 z-40 w-14 h-14 bg-black border-2 border-amber-400 rounded-full flex items-center justify-center text-amber-400 hover:bg-amber-400 hover:text-black transition-colors shadow-[0_0_15px_#fbbf24] disabled:opacity-60"
-      >
-        <Sparkles size={26} />
-      </button>
+      <ToolTrigger docked={!roomForButtons}>
+        <button
+          onClick={roll}
+          disabled={phase === 'rolling'}
+          aria-label="Consult the Wanderer's Muse"
+          data-ux="chrome"
+          className={roomForButtons
+            ? "fixed bottom-[9.25rem] left-4 z-40 w-14 h-14 bg-black border-2 border-amber-400 rounded-full flex items-center justify-center text-amber-400 hover:bg-amber-400 hover:text-black transition-colors shadow-[0_0_15px_#fbbf24] disabled:opacity-60"
+            : `${dockedClass} border-amber-400 text-amber-400 hover:bg-amber-400 hover:text-black disabled:opacity-60`}
+        >
+          <Sparkles size={roomForButtons ? 26 : 16} className="shrink-0" />
+          {!roomForButtons && <span className="truncate">Muse</span>}
+        </button>
+      </ToolTrigger>
 
       {/* Shuffle + result share one centered modal. */}
       {(phase === 'rolling' || (phase === 'result' && result)) && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
+        <div role="dialog" aria-modal="true" aria-label="The Wanderer's Muse" className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
           <div className="bg-black border-2 border-amber-400 w-full max-w-sm p-6 text-center shadow-[0_0_15px_#fbbf24]">
             <div className="opacity-80 text-sm mb-3 uppercase text-amber-400 tracking-widest">
               The Wanderer's Muse

@@ -127,7 +127,7 @@ export default function DeathModal() {
   if (escape) {
     const fatal = escape.name === 'This Is It…';
     return (
-      <div className="fixed inset-0 bg-black z-50 flex flex-col items-center justify-center p-6 font-mono uppercase text-center">
+      <div role="dialog" aria-modal="true" aria-label="At death's door" className="fixed inset-0 bg-black z-50 flex flex-col items-center justify-center p-6 font-mono uppercase text-center">
         <div className={`relative z-10 flex flex-col items-center max-w-md w-full border-4 p-8 bg-black ${fatal ? 'border-red-500 text-red-500' : 'border-amber-400 text-amber-400 shadow-[0_0_50px_rgba(255,200,0,0.4)]'}`}>
           <Sparkles size={48} className="mb-4" />
           <h1 className="text-2xl font-bold mb-3 tracking-widest">{escape.name}</h1>
@@ -147,7 +147,7 @@ export default function DeathModal() {
   }
 
   return (
-    <div className="fixed inset-0 bg-black z-50 flex flex-col items-center justify-center p-6 text-red-500 font-mono uppercase text-center overflow-y-auto">
+    <div role="dialog" aria-modal="true" aria-label="Your story ends" className="fixed inset-0 bg-black z-50 flex flex-col items-center justify-center p-6 text-red-500 font-mono uppercase text-center overflow-y-auto">
       <div className="absolute inset-0 bg-[radial-gradient(circle,rgba(255,0,0,0.2)_0%,rgba(0,0,0,1)_80%)] pointer-events-none" />
 
       <div className="relative z-10 flex flex-col items-center max-w-md w-full border-4 border-red-500 p-6 bg-black shadow-[0_0_50px_rgba(255,0,0,0.5)]">

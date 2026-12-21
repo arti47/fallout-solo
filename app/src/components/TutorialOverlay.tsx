@@ -48,7 +48,7 @@ export default function TutorialOverlay() {
   return (
     <div className="mt-4 max-w-md mx-auto bg-[#051A05] border-2 border-[#14FF00] p-4 shadow-[0_0_10px_#14FF00]">
       <div className="flex justify-between items-start mb-2">
-        <h4 className="font-bold uppercase tracking-widest text-[#14FF00]">{tip.title}</h4>
+        <h3 className="font-bold uppercase tracking-widest text-[#14FF00]">{tip.title}</h3>
         <button
           onClick={() => markTutorialSeen(pathname)}
           aria-label={`Dismiss the ${tip.title} tip`}
