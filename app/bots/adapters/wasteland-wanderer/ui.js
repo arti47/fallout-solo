@@ -9,9 +9,11 @@
 const { helpers } = require("./rulebook");
 const { tapByName, toResolver, rollWith } = helpers;
 
-/** The 3D dice settle on physics and the clock, so they never look the same
- *  twice; the Pip-Boy's scanline overlay shimmers for the same reason. */
-const ALWAYS_MASK = ["canvas", ".crt-overlay"];
+/** The 3D dice settle on physics and on the clock, so they never look the same
+ *  twice. Nothing else is masked: `.crt-overlay` was in here and it is a
+ *  full-screen scanline layer, so masking it painted over every picture and
+ *  left nothing to look at. */
+const ALWAYS_MASK = ["canvas"];
 
 const tab = (tag) => async (u) => { await u.tap(tag); await u.wait(500); };
 
@@ -49,6 +51,8 @@ module.exports = {
       name: "A roll — before the result",
       // The resolver, dice already queued, waiting on the Roll button.
       async open(u) {
+        await u.tap("nav-round");
+        await u.wait(400);
         await toResolver(u);
         await u.dice([[20, 1], [20, 20]]);
         await u.wait(300);
@@ -58,6 +62,8 @@ module.exports = {
       name: "A roll — after the result",
       // The same dice every run: a Critical and a Complication together.
       async open(u) {
+        await u.tap("nav-round");
+        await u.wait(400);
         await toResolver(u);
         await rollWith(u, [1, 20]);
         await u.wait(400);
@@ -66,6 +72,8 @@ module.exports = {
     {
       name: "A fight",
       async open(u) {
+        await u.tap("nav-round");
+        await u.wait(400);
         for (let i = 0; i < 40; i++) {
           const inCombat = await u.eval(() => document.querySelector("[data-bot=vitals]")?.dataset.botCombat === "true");
           if (inCombat) break;
