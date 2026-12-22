@@ -844,6 +844,12 @@ npm run bots:trends     # what got worse
   jump, a 44px "Sell", and a Skill Test panel whose primary action looks like one.
 - **Character creation's Previous / Next Step row is sticky**, because a stage can be taller than
   a landscape phone and that row is the only way on from every one of them.
+- **The Map showed fixed text to everyone** — "VAULT 13", "HOME: Vault 13" and "! ACTIVE QUEST:
+  Clear out the Radroaches" — regardless of the Dweller's actual Vault number and rolled Blocker.
+  Square 13 is correct (the middle of the grid is where every Vault sits); the NUMBER is a
+  different thing and was being confused with it. Fixed, and because the Map pins a detail panel
+  to the bottom of the page where the floating tools hover — with no way to scroll its text clear
+  — the Map docks the tools into the tab-bar strip as well.
 
 **What is NOT an app fault**
 

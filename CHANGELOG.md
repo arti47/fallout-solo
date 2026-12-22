@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-22 — the map shows your Dweller, not a placeholder
+
+- **The Map tab was showing fixed text to every character who ever played.** The grid's centre
+  square read "VAULT 13", the detail panel read "HOME: Vault 13", and selecting the Blocker square
+  read "! ACTIVE QUEST: Clear out the Radroaches". Square 13 is right — it is the middle of the
+  5x5 grid, where every Dweller's Vault sits — but the number on the door is rolled during
+  creation, so a Dweller out of Vault 39 was told they lived in Vault 13. All three now come from
+  the Dweller, and the Blocker line carries its description.
+- **The floating tools covered that panel.** The Map pins its detail strip to the bottom of the
+  page, exactly where the three buttons hover, and its text cannot be scrolled clear because they
+  sit on top of the panel itself. On the Map they now dock into the strip above the tab bar, the
+  same one small phones and large text use.
+
 ## 2026-12-21 — play bots v1.7.0, every check on
 
 Upgraded the play bots from v1.3.1 to v1.7.0 and turned on everything it has: the book's own
