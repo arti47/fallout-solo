@@ -878,15 +878,20 @@ npm run bots:trends     # what got worse
 | `bots:explore` | **48 screens · 0 fail · 0 warn** (was 35 screens · 3 fail) |
 | `bots:rules` | **0 fail · 0 warn** — 600 physical d20 rolls fair, 6 worked examples, random states, data tables, planted bugs all caught (was 7 fails) |
 | `bots:ui` | **48/48 pictures approved · 0 fail**, 85–90 clipping warnings |
-| `bots:ux:all` | **ease 100/100 · 1 fail · 157 warn** over 207 runs (was ease 99 · 3 fail · 254 warn) |
+| `bots:ux:all` | **ease 100/100 · 0 fail · 156 warn** over 207 runs (was ease 99 · 3 fail · 254 warn) |
 | `bots:health` | 0 fail on saves, soak and speed; 1 fail on `update`, which cannot pass (above) |
 | `tsc -b --noEmit` | clean |
 | `eslint` | 14 problems, unchanged baseline |
 
-The one UX fail is intermittent: the chaos persona (which reloads and rotates the phone at random
-points) found nothing to tap on creation Stage 4 in one run of 207. It does not reproduce — that
-persona and task pass on their own three times out of three — and at the same 844×390 viewport the
-pinned Previous / Next Step row measures as on screen.
+That one UX fail turned out not to be flakiness after all, and is fixed. The chaos persona's
+rotate snapshots the screen 150 ms into landscape, and at 844×390 creation Stage 4 is read-only,
+so Previous / Next Step is the only thing on it. The row had been made sticky, but **sticky
+anchors to the nearest scrolling ancestor**, and the creation wrapper was `min-h-screen` with
+`overflow-y-auto` — a min-height box grows to its content, so it never scrolls (measured:
+clientHeight 531, scrollHeight 531) and the body scrolls instead. Sticky had zero range. The card
+itself is now the scrollport (`h-screen` wrapper, `flex-1 min-h-0 overflow-y-auto` card), and all
+seven stages show their way on at 390×844, 320×568, 844×390 and 1280×800 without scrolling.
+**All 207 runs now pass: ease 100/100, 0 fail, 156 warn.**
 
 The UI warning count wobbles between 85 and 90 across identical runs, because it depends on where
 each screen happens to be scrolled. Both numbers are the same clipping artifact.

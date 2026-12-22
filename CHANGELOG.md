@@ -8,6 +8,13 @@
   5x5 grid, where every Dweller's Vault sits — but the number on the door is rolled during
   creation, so a Dweller out of Vault 39 was told they lived in Vault 13. All three now come from
   the Dweller, and the Blocker line carries its description.
+- **Character creation could leave you with nothing to tap.** On a landscape phone, Stage 4 is
+  read-only — three vital cards — so Previous / Next Step is the only thing on it, and that row
+  sat below the fold. It had been made sticky, but `position: sticky` anchors to the nearest
+  scrolling ancestor and the creation wrapper was `min-h-screen` with `overflow-y-auto`: a
+  min-height box grows to its content, so it never scrolled (the body did) and the pinned row had
+  nowhere to pin. The card itself is now the thing that scrolls. Checked on all seven stages at
+  four screen sizes: the way on is visible every time, without scrolling.
 - **The floating tools covered that panel.** The Map pins its detail strip to the bottom of the
   page, exactly where the three buttons hover, and its text cannot be scrolled clear because they
   sit on top of the panel itself. On the Map they now dock into the strip above the tab bar, the
