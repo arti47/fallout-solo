@@ -63,7 +63,12 @@ function App() {
         
         <Route path="/creation" element={
           <CreationRoute>
-            <div className="min-h-screen w-screen overflow-y-auto bg-black text-[#14FF00] p-6 relative">
+            {/* h-screen, not min-h-screen: with a min-height the box grows to
+                its content and never scrolls — the BODY scrolls instead — so
+                the pinned Previous / Next Step row inside had no scrollport to
+                stick to and sat below the fold. On a landscape phone that left
+                Stage 4, which has no other controls, with nothing to tap. */}
+            <div className="h-screen w-screen bg-black text-[#14FF00] p-6 relative flex justify-center">
               <div className="crt-overlay" />
               <CharacterCreation />
             </div>

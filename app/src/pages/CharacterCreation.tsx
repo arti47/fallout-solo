@@ -110,8 +110,12 @@ export default function CharacterCreation() {
     navigate('/round');
   };
 
+  // The card itself is what scrolls (min-h-0 lets a flex child shrink below its
+  // content), so the pinned Previous / Next Step row at the foot of this file
+  // sticks inside the card's border rather than to a padded box outside it:
+  // the stage slides under it and nothing peeks out below.
   return (
-    <main className="flex flex-col min-h-full max-w-2xl mx-auto border-2 border-[#14FF00] p-4 bg-black">
+    <main className="flex flex-col flex-1 min-h-0 overflow-y-auto custom-scrollbar w-full max-w-2xl border-2 border-[#14FF00] px-4 pt-4 pb-0 bg-black">
       <h1 className="text-2xl mb-4 text-center uppercase tracking-wider border-b-2 border-[#14FF00] pb-2 font-bold">
         Vault-Tec Registration
       </h1>
