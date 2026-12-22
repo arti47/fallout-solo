@@ -46,5 +46,11 @@
   "screens": 48,
   "fails": 0,
   "warns": 0
+ },
+ {
+  "at": "2026-12-21T23:46:25.293Z",
+  "screens": 41,
+  "fails": 0,
+  "warns": 1
  }
 ]

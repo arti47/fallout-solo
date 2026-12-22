@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 
 /** Is there room for the floating Skill Test / Oracle / Muse buttons?
  *
@@ -8,6 +9,11 @@ import { useEffect, useState } from 'react';
  *  strip above the tab bar instead (see ToolDock): they are never taken away,
  *  because there is no other route to them.
  *
+ *  Some screens have no room whatever their size: the Map pins a square-detail
+ *  panel to the bottom of the page, exactly where the buttons float, and that
+ *  panel cannot be scrolled out from under them because they sit on top of the
+ *  panel itself. Those screens are listed below.
+ *
  *  This cannot be a media query. `em` in a media query is measured against the
  *  browser's INITIAL font size, not the root element's, so a larger text
  *  setting is invisible to CSS: at 200% the viewport is still 390px wide. The
@@ -16,8 +22,12 @@ import { useEffect, useState } from 'react';
 const MIN_ROOT_EM_WIDE = 22;
 const MIN_ROOT_EM_TALL = 35;
 
+/** Screens that pin something of their own to the bottom of the page. */
+const PINNED_BOTTOM_PANEL = ['/map'];
+
 export function useRoomForFloatingButtons(): boolean {
   const [room, setRoom] = useState(true);
+  const { pathname } = useLocation();
 
   useEffect(() => {
     // A box one rem square — one root font size, whatever the body's font is. Changing the text size does not resize the window
@@ -49,5 +59,5 @@ export function useRoomForFloatingButtons(): boolean {
     };
   }, []);
 
-  return room;
+  return room && !PINNED_BOTTOM_PANEL.some((route) => pathname.endsWith(route));
 }

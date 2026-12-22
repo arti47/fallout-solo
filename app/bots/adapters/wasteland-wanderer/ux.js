@@ -96,6 +96,25 @@ async function settle(u, max = 4) {
  *  can outlast any patience by design. A player facing that walks away, and so
  *  does this: once the foes stop thinning out it tries the ways out the rules
  *  offer — Retreat, then De-escalate, then Slaughter. */
+/** Is the ENDURE panel up? u.sees() only looks at controls inside the screen
+ *  region (ux.screen = "main"), and the combat spotlight panels render outside
+ *  it, so it answers "no" to a panel that is plainly on top of everything. */
+const enduring = (u) => u.eval(() => /ENDURE!/i.test(document.body.innerText || ""));
+
+/** Would a tap on this button actually land on it? Asking a moment earlier is
+ *  not enough: a blow that takes the last HP raises the death panel, and the
+ *  foes' beat can raise ENDURE in front of it a tick later, so the only honest
+ *  check is what is on top at the pixel, immediately before tapping. */
+const canReach = (u, text) => u.eval((t) => {
+  const re = new RegExp(t, "i");
+  const b = [...document.querySelectorAll("button")].find((e) => re.test(e.innerText || ""));
+  if (!b) return false;
+  const r = b.getBoundingClientRect();
+  if (!r.width || !r.height) return false;
+  const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+  return !!hit && (b === hit || b.contains(hit) || hit.contains(b));
+}, text);
+
 const WAYS_OUT = ["Retreat", "De-escalate", "Slaughter"];
 
 async function fight(u, maxTurns = 18) {
@@ -132,8 +151,16 @@ async function fight(u, maxTurns = 18) {
     // The ENDURE panel does not always carry its test tag; what settles it is
     // what is actually on screen. Whenever both are up, ENDURE is the one in
     // front, so take that and let the death panel come round again after it.
-    if (await u.sees("ENDURE!")) { await u.tap("ENDURE!", { result: true }); continue; }
-    if (await u.sees("Live on")) { await u.tap("Live on"); continue; }
+    if (await enduring(u)) { await u.tap("ENDURE!", { result: true }); continue; }
+    if (await u.sees("Live on")) {
+      // Dropping to 0 HP raises the death panel, and the foes' beat can raise
+      // ENDURE in front of it a tick later — checking which is on top and then
+      // tapping loses that race. Let the screen settle, then look again.
+      await u.wait(700);
+      if (await enduring(u)) { await u.tap("ENDURE!", { result: true }); continue; }
+      if (await canReach(u, "live on")) { await u.tap("Live on"); continue; }
+      continue;                                    // something else is in front
+    }
 
     // The foes' beat resolves on its own after about a second — a person just
     // watches it, so wait rather than spend a tap. Only press the skip if the
@@ -184,12 +211,13 @@ async function beat(u) {
   const step = await director(u);
   if (!step) {
     // The Director shows a read-only note while combat or a death drives itself.
-    // "Live on" is only reachable when nothing is stacked over it: a blow that
-    // takes the last HP raises the ENDURE panel in front of the death panel,
-    // and reaching past it taps ENDURE instead. Let fight() work the stack.
-    if ((await u.sees("Live on")) && !(await u.sees("ENDURE!"))) { await u.tap("Live on"); return "survived"; }
+    // Mid-fight, let fight() work the stack: it re-reads the screen every turn
+    // and knows that ENDURE sits in front of the death panel. Only outside a
+    // fight is "Live on" this function's to press — and only when nothing is
+    // on top of it.
     const v = await vitals(u);
     if (v && v.combat) { await fight(u); return "fight"; }
+    if ((await u.sees("Live on")) && (await canReach(u, "live on"))) { await u.tap("Live on"); return "survived"; }
     return null;
   }
   u.note(`Director [${step.kind}]: ${step.label}`);

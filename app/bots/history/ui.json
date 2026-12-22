@@ -52,5 +52,23 @@
   "fresh": 0,
   "fails": 0,
   "warns": 90
+ },
+ {
+  "at": "2026-12-21T23:41:41.340Z",
+  "pictures": 48,
+  "same": 44,
+  "changed": 4,
+  "fresh": 0,
+  "fails": 4,
+  "warns": 90
+ },
+ {
+  "at": "2026-12-21T23:42:39.081Z",
+  "pictures": 48,
+  "same": 44,
+  "changed": 4,
+  "fresh": 0,
+  "fails": 0,
+  "warns": 90
  }
 ]
