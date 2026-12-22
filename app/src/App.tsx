@@ -68,7 +68,7 @@ function App() {
                 the pinned Previous / Next Step row inside had no scrollport to
                 stick to and sat below the fold. On a landscape phone that left
                 Stage 4, which has no other controls, with nothing to tap. */}
-            <div className="h-screen w-screen bg-black text-[#14FF00] p-6 relative flex justify-center">
+            <div className="h-screen w-screen bg-black text-[#14FF00] p-6 relative flex justify-center items-start">
               <div className="crt-overlay" />
               <CharacterCreation />
             </div>

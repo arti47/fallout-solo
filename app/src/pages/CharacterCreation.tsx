@@ -110,12 +110,16 @@ export default function CharacterCreation() {
     navigate('/round');
   };
 
-  // The card itself is what scrolls (min-h-0 lets a flex child shrink below its
-  // content), so the pinned Previous / Next Step row at the foot of this file
-  // sticks inside the card's border rather than to a padded box outside it:
-  // the stage slides under it and nothing peeks out below.
+  // max-h-full, not flex-1: the card hugs its content when the stage is short
+  // enough to fit, and only grows to the screen when it is not. Either way the
+  // card is the thing that scrolls, which is what lets the pinned Previous /
+  // Next Step row at the foot of this file stick inside its border — sticky
+  // anchors to the nearest SCROLLING ancestor, and a box that grows to its
+  // content never scrolls, so the row had nowhere to pin and sat below the
+  // fold. On a landscape phone that left Stage 4, which has no other controls,
+  // with nothing to tap at all.
   return (
-    <main className="flex flex-col flex-1 min-h-0 overflow-y-auto custom-scrollbar w-full max-w-2xl border-2 border-[#14FF00] px-4 pt-4 pb-0 bg-black">
+    <main className="flex flex-col max-h-full overflow-y-auto custom-scrollbar w-full max-w-2xl border-2 border-[#14FF00] px-4 pt-4 pb-0 bg-black">
       <h1 className="text-2xl mb-4 text-center uppercase tracking-wider border-b-2 border-[#14FF00] pb-2 font-bold">
         Vault-Tec Registration
       </h1>
