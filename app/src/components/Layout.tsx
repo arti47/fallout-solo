@@ -73,9 +73,16 @@ export default function Layout() {
           data-bot-irradiated={String(irradiated)}
           data-bot-injuries={injuries.length}
         >
-          <span className="uppercase">HP {hp}/{Math.max(1, maxHp - rads)}</span>
+          {/* Rads quietly shrink your maximum HP (Ch.4, p. 97), and a player
+              watching it fall from 10 to 2 over five Rounds had nothing on
+              this screen to explain it — Rads were named only on the Stats
+              tab. Now the cause travels with the number. */}
+          <span className="uppercase" title={rads > 0 ? `Maximum HP is ${maxHp} less ${rads} Rad${rads === 1 ? '' : 's'}` : undefined}>
+            HP {hp}/{Math.max(1, maxHp - rads)}
+            {rads > 0 && <span className="text-amber-400"> (−{rads} rads)</span>}
+          </span>
           <span className="uppercase">AP {ap}/{maxAp}</span>
-          <span className="uppercase">LP {luck}/{maxLuck}</span>
+          <span className="uppercase" title="Luck Points — spend one to re-roll">LP {luck}/{maxLuck}</span>
         </div>
       </header>
 

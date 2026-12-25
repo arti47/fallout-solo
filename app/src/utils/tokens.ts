@@ -52,14 +52,23 @@ export const resolveTokens = (text: string, replacements: TokenReplacement[]): s
 // substituted ("[NPC]" must not become "Npc").
 const ACRONYMS = new Set(['NPC', 'NPCS', 'XP', 'HP', 'AP', 'LP']);
 
+// Tokens that name one of the book's TABLES rather than a thing in the world:
+// "a [QUANTITY] of [SUPPLIES]" is "a quantity of Supplies", not "a Quantity".
+const TABLE_WORDS = new Set(['QUANTITY']);
+
 /** Turns any leftover [TOKEN] into a plain word, so raw brackets never reach
- *  the player. */
+ *  the player. Each word is capitalised, so the game's own two-word names keep
+ *  their shape: [COMBAT STATE] → "Combat State", not "Combat state". */
 export const stripTokens = (text: string): string =>
   text.replace(/\[([A-Za-z][A-Za-z ]*?)\]/g, (_m, raw: string) => {
     const word = String(raw).trim();
     if (ACRONYMS.has(word.toUpperCase())) return word.toUpperCase();
-    const lower = word.toLowerCase();
-    return lower.charAt(0).toUpperCase() + lower.slice(1);
+    if (TABLE_WORDS.has(word.toUpperCase())) return word.toLowerCase();
+    return word
+      .toLowerCase()
+      .split(/\s+/)
+      .map((w) => (ACRONYMS.has(w.toUpperCase()) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)))
+      .join(' ');
   });
 
 /** Full pass: substitute what we generated, then clean up the rest. */

@@ -87,7 +87,7 @@ export default function Step1Vault() {
     <div className="space-y-4">
       <h2 className="text-xl border-b border-[#14FF00] pb-2 font-bold">Stage 1: Create Your Vault</h2>
       <p className="opacity-80 normal-case">
-        Six steps per the book: Experiment, Population, Reputation, a Linked NPC (4 rolls),
+        Six steps: Experiment, Population, Reputation, a Linked NPC (4 rolls),
         then Vault Number and Region. Sole survivors (Population 1-4) skip Reputation.
       </p>
 

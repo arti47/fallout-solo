@@ -160,17 +160,20 @@ export default function DataTab() {
     appendJournal(text);
   };
 
-  const GENERATORS: { label: string; run: () => void }[] = [
-    { label: 'NPC (+1 XP)', run: genNpc },
-    { label: 'Dangerous NPC', run: genDangerousNpc },
-    { label: 'NPC Group', run: genNpcGroup },
-    { label: 'Foes', run: genFoes },
-    { label: 'Side Quest', run: genSideQuest },
-    { label: 'Combat State', run: genCombatState },
-    { label: 'Loot Roll', run: genLoot },
-    { label: 'Chem', run: genChem },
-    { label: 'Faction', run: genFaction },
-    { label: 'Location Truth', run: genTruth }
+  // Each says what it rolls. Ten bare labels read as a wall of unknowns: one
+  // beginner put it at 30% sure — "this is a wall of buttons I don't
+  // understand, I'd leave" — and the other would not press any of them.
+  const GENERATORS: { label: string; what: string; run: () => void }[] = [
+    { label: 'NPC (+1 XP)', what: 'a person to meet', run: genNpc },
+    { label: 'Dangerous NPC', what: 'a person who means harm', run: genDangerousNpc },
+    { label: 'NPC Group', what: 'a band of people', run: genNpcGroup },
+    { label: 'Foes', what: 'something to fight', run: genFoes },
+    { label: 'Side Quest', what: 'a smaller job to take on', run: genSideQuest },
+    { label: 'Combat State', what: 'the shape of a fight', run: genCombatState },
+    { label: 'Loot Roll', what: 'something found', run: genLoot },
+    { label: 'Chem', what: 'a drug, with its effect', run: genChem },
+    { label: 'Faction', what: 'a group with its own aims', run: genFaction },
+    { label: 'Location Truth', what: 'a fact about where you are', run: genTruth }
   ];
 
   const activeQuests = sideQuests.filter(q => q.status === 'Active');
@@ -185,27 +188,9 @@ export default function DataTab() {
       <ScreenHint id="data" />
 
       <div className="flex flex-col gap-4">
-        {/* ============ GENERATORS ============ */}
-        <div className="border border-amber-400 p-3 flex flex-col gap-2">
-          <h3 className="font-bold border-b border-amber-400 mb-1 text-amber-400 flex items-center gap-2">
-            <Sparkles size={16} /> GENERATORS (saved & journaled)
-          </h3>
-          <div className="grid grid-cols-2 gap-1">
-            {GENERATORS.map(g => (
-              <button
-                key={g.label}
-                onClick={g.run}
-                className="border border-amber-400/60 text-amber-400 p-1.5 min-h-11 text-xs hover:bg-amber-400 hover:text-black transition-colors"
-              >
-                {g.label}
-              </button>
-            ))}
-          </div>
-          {genResult && (
-            <pre className="text-xs whitespace-pre-wrap font-mono normal-case border border-amber-400/40 p-2 bg-amber-400/5 text-amber-100">{genResult}</pre>
-          )}
-        </div>
-
+        {/* Your quest comes first. It used to sit below ten dice-tool
+            buttons, which put the thing you are actually hunting — the
+            Blocker — below the fold on a phone. */}
         {/* ============ QUESTS ============ */}
         <div className="border border-[#14FF00] p-3 flex flex-col">
           <h3 className="font-bold border-b border-[#14FF00] mb-2 opacity-80 flex justify-between items-center">
@@ -278,6 +263,32 @@ export default function DataTab() {
               <div className="opacity-50 italic text-sm text-center">No quests yet.</div>
             )}
           </div>
+        </div>
+
+        {/* ============ GENERATORS ============ */}
+        <div className="border border-amber-400 p-3 flex flex-col gap-2">
+          <h3 className="font-bold border-b border-amber-400 mb-1 text-amber-400 flex items-center gap-2">
+            <Sparkles size={16} /> Dice tools
+          </h3>
+          <p className="text-[11px] normal-case opacity-70 -mt-1 mb-1">
+            Nothing here is required. Each one rolls on a table from the book when you want an idea;
+            what it rolls is written into your Journal.
+          </p>
+          <div className="grid grid-cols-2 gap-1">
+            {GENERATORS.map(g => (
+              <button
+                key={g.label}
+                onClick={g.run}
+                className="border border-amber-400/60 text-amber-400 p-1.5 min-h-11 text-xs hover:bg-amber-400 hover:text-black transition-colors text-left"
+              >
+                <span className="font-bold block">{g.label}</span>
+                <span className="block text-[10px] normal-case opacity-70">{g.what}</span>
+              </button>
+            ))}
+          </div>
+          {genResult && (
+            <pre className="text-xs whitespace-pre-wrap font-mono normal-case border border-amber-400/40 p-2 bg-amber-400/5 text-amber-100">{genResult}</pre>
+          )}
         </div>
 
         {/* ============ NPCS ============ */}

@@ -87,7 +87,10 @@ export default function EpilogueModal({ kind, onClose }: EpilogueModalProps) {
             <Icon size={40} className={`mx-auto ${meta.accent.split(' ')[0]}`} />
             <h2 className={`text-2xl font-bold uppercase tracking-widest ${meta.accent.split(' ')[0]}`}>{meta.title}</h2>
             <p className="text-xs uppercase opacity-60">
-              {name || 'Unknown Dweller'} • Level {level} • {round - 1} round{round - 1 === 1 ? '' : 's'} survived
+              {/* This read "0 rounds survived" to anyone who ended in Round 1
+                  — on the last page of their own story. Count the Rounds
+                  played, which is the one you are in. */}
+              {name || 'Unknown Dweller'} • Level {level} • {round} round{round === 1 ? '' : 's'} survived
             </p>
           </div>
 
@@ -131,8 +134,9 @@ export default function EpilogueModal({ kind, onClose }: EpilogueModalProps) {
             )}
           </div>
 
-          {/* Exits */}
-          <div className="space-y-2">
+          {/* Exits. Pinned: a beginner at 60% sure had to scroll an unknown
+              distance to find out whether anything finished this. */}
+          <div className="space-y-2 sticky bottom-0 bg-black/95 pt-3 pb-1 -mx-1 px-1 border-t border-[#14FF00]/30">
             <button
               onClick={onClose}
               className="w-full border border-[#14FF00] p-3 uppercase text-sm hover:bg-[#14FF00] hover:text-black transition-colors flex items-center justify-center gap-2"

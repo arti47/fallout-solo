@@ -27,7 +27,7 @@ export default function TryYourLuck({ checked, onChange }: Props) {
         className="w-5 h-5 shrink-0 accent-[#14FF00]"
       />
       <span>
-        Try Your Luck — spend 1 Luck Point, roll under your Luck of {special.L}
+        Try Your Luck — spend 1 Luck Point, roll at or under your Luck attribute ({special.L})
         {unavailable ? ' (none left)' : ''}
       </span>
     </label>

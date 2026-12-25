@@ -17,7 +17,8 @@
     "bots:health": "npm run build:bots && play-bots health",
     "bots:rules": "npm run build:bots && play-bots rules",
     "bots:ui": "npm run build:bots && play-bots ui",
-    "bots:trends": "play-bots trends"
+    "bots:trends": "play-bots trends",
+    "bots:understand": "play-bots understand"
   },
   "dependencies": {
     "@react-three/cannon": "^6.6.0",
@@ -43,7 +44,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.2",
     "globals": "^17.6.0",
-    "play-bots": "github:arti47/play-bots#v1.7.0",
+    "play-bots": "github:arti47/play-bots#v1.8.0",
     "playwright-core": "^1.49.0",
     "typescript": "~6.0.2",
     "typescript-eslint": "^8.59.2",
