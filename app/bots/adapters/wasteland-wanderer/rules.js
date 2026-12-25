@@ -15,6 +15,8 @@ module.exports = [
   // ---------------------------------------------------------------- Chapter 3: character creation
   { id: "create.hp", status: "checked", cite: "Rulebook — Chapter 3, Character Creation, p. 68",
     rule: "Starting Hit Points are 5 + the Endurance Attribute." },
+  { id: "level.endurance-hp", status: "checked", cite: "Rulebook — Chapter 3, Character Creation, p. 69",
+    rule: "Maximum Health Points are equal to 5 + END, so Endurance bought later with the S.P.E.C.I.A.L. Training Perk raises maximum HP with it." },
   { id: "create.supplies", status: "checked", cite: "Rulebook — Chapter 3, Character Creation, p. 69",
     rule: "A new Dweller leaves the Vault with exactly 2 Supplies." },
   { id: "create.level", status: "checked", cite: "Rulebook — Chapter 3, Character Creation, p. 61",

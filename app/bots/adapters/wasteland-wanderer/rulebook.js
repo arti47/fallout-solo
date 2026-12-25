@@ -291,6 +291,75 @@ module.exports = {
       },
     },
     {
+      id: "endurance-bought-later-carries-its-hp",
+      rule: "level.endurance-hp",
+      kind: "edge",
+      cite: "Rulebook — Chapter 3, Character Creation, p. 69",
+      // "Their maximum Health Points are equal to 5 + END." The creation screen
+      // promises MAX HP (5 + END) in those words, then the app stored maxHp as
+      // a flat number: Endurance bought with the S.P.E.C.I.A.L. Training Perk
+      // raised END and left maximum HP behind. A beginner caught it — "I raised
+      // END 6 to 7 at Level Up; HP stayed 11/11."
+      //
+      // The Perk raises whichever Attribute is highest, so one level-up may not
+      // touch Endurance at all — asserting on a level-up that moved nothing is
+      // how the first version of this check passed the bug it was written for.
+      // So it levels up until Endurance actually moves, and only then judges.
+      async run(u) {
+        const sheet = () => u.eval(() => {
+          const v = document.querySelector("[data-bot=vitals]");
+          const sp = document.querySelector("[data-bot=special]");
+          return v && sp ? { maxhp: Number(v.dataset.botMaxhp), end: Number(sp.dataset.botE) } : null;
+        });
+
+        for (let go = 0; go < 10; go++) {
+          await u.tap("nav-data");
+          await u.wait(350);
+          // Not tapByName: it anchors the whole accessible name, and each dice
+          // tool now carries a second line saying what it rolls.
+          await u.page.getByRole("button", { name: /NPC \(\+1 XP\)/i }).first().click({ timeout: 4000 });
+          await u.wait(400);
+          await u.tap("nav-stats");
+          await u.wait(350);
+
+          const before = await sheet();
+          const up = u.page.getByRole("button", { name: /LEVEL UP/i }).first();
+          if (!(await up.count())) continue;
+          await up.click({ timeout: 4000 });
+          await u.wait(600);
+          await u.page.locator('[data-bot=perk][data-bot-name*="S.P.E.C.I.A.L. Training"]')
+            .first().click({ timeout: 4000 }).catch(() => {});
+          await u.wait(500);
+          // Taking the Perk by hand opens its pay-off: "Raise one S.P.E.C.I.A.L.
+          // by 1". Choose Endurance, which is the whole point of this check —
+          // the first version dismissed this panel and so never raised it.
+          const pickE = u.page.getByRole("button", { name: /^E \d+$/ }).first();
+          if (await pickE.count()) await pickE.click({ timeout: 4000 }).catch(() => {});
+          await u.wait(500);
+          await clearTheWay(u, 6);
+          await u.wait(300);
+          const after = await sheet();
+          if (before && after && after.end > before.end) return { before, after };
+        }
+        return { before: null, after: null };
+      },
+      expect({ before, after }) {
+        if (!before || !after) {
+          return ["Ten level-ups never raised Endurance, so this rule was not exercised"];
+        }
+        const gained = after.end - before.end;
+        const moved = after.maxhp - before.maxhp;
+        if (moved !== gained) {
+          return [
+            `Endurance went ${before.end} → ${after.end} (+${gained}) but maximum HP went ` +
+            `${before.maxhp} → ${after.maxhp} (${moved >= 0 ? "+" : ""}${moved}); the book makes maximum ` +
+            `HP 5 + END, so the two move together`,
+          ];
+        }
+        return [];
+      },
+    },
+    {
       id: "the-difficulty-does-not-move",
       rule: "test.difficulty-frozen",
       kind: "edge",

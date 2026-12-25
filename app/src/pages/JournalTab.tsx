@@ -45,7 +45,15 @@ export default function JournalTab() {
 
       {/* ===== STORY LOG: answered prompts, chronological + filter ===== */}
       <div className="flex flex-col gap-2">
-        <div className="text-sm opacity-80">STORY LOG — {journalEntries.length} ENTR{journalEntries.length === 1 ? 'Y' : 'IES'}</div>
+        {/* "0 ENTRIES" while the free log below already held every round
+            write-up: both beginners thought their writing had been lost. It
+            had not — it goes to the terminal box, which this now says. */}
+        <div className="text-sm opacity-80">
+          STORY LOG — {journalEntries.length} ANSWER{journalEntries.length === 1 ? '' : 'S'}
+          <span className="block text-[10px] normal-case opacity-70">
+            Prompts you have answered. What you write at the end of a Round goes to the terminal below.
+          </span>
+        </div>
 
         {/* Filter chips */}
         <div className="flex flex-wrap gap-1.5">

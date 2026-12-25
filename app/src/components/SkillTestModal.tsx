@@ -160,7 +160,10 @@ export default function SkillTestModal() {
               </div>
 
               <div className="flex justify-between items-center border border-[#14FF00] p-2">
-                <span className="opacity-80">DIFFICULTY</span>
+                <span className="opacity-80">
+                  DIFFICULTY
+                  <span className="block text-[10px] normal-case opacity-70">successes needed — higher is harder</span>
+                </span>
                 <div className="flex items-center gap-3">
                   <button onClick={() => setDifficulty(Math.max(0, difficulty - 1))} aria-label="Lower the Difficulty" className="w-11 h-11 shrink-0 border border-[#14FF00] hover:bg-[#14FF00] hover:text-black">-</button>
                   <span className="w-4 text-center">{difficulty}</span>

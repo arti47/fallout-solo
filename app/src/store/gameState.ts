@@ -520,10 +520,21 @@ export const useGameState = create<GameState>()(
       }),
       // Perk pay-offs that need a player choice (S.P.E.C.I.A.L. Training,
       // Skill Mastery, Skilled) are applied by these once the pick is made.
-      raiseAttribute: (attr) => set((state) => ({
-        special: { ...state.special, [attr]: Math.min(10, state.special[attr] + 1) },
-        journalText: state.journalText + `\n[SYSTEM] S.P.E.C.I.A.L. Training: ${attr} raised to ${Math.min(10, state.special[attr] + 1)}.\n`
-      })),
+      raiseAttribute: (attr) => set((state) => {
+        const raised = Math.min(10, state.special[attr] + 1);
+        const gained = raised - state.special[attr];
+        // "Their maximum Health Points are equal to 5 + END" (Ch.3, p. 69;
+        // repeated Ch.4, p. 96). Endurance bought later with the S.P.E.C.I.A.L.
+        // Training Perk has to carry its HP with it, or the creation screen's
+        // own promise — MAX HP (5 + END) — stops being true the moment you
+        // level up. Current HP is left where it is: the Perk is not healing.
+        const maxHp = attr === 'E' ? state.maxHp + gained : state.maxHp;
+        return {
+          special: { ...state.special, [attr]: raised },
+          maxHp,
+          journalText: state.journalText + `\n[SYSTEM] S.P.E.C.I.A.L. Training: ${attr} raised to ${raised}.${attr === 'E' && gained ? ` Maximum HP is now ${maxHp}.` : ''}\n`
+        };
+      }),
       addTagSkill: (skillName) => set((state) => ({
         skills: state.skills.map(k => k.name === skillName ? { ...k, isTag: true } : k),
         journalText: state.journalText + `\n[SYSTEM] Skill Mastery: ${skillName} is now a Tag skill.\n`

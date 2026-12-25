@@ -59,7 +59,11 @@ function App() {
       <UpdateToast />
       <BrowserRouter basename={import.meta.env.BASE_URL}>
         <Routes>
-        <Route path="/" element={<Navigate to="/stats" replace />} />
+        {/* Opening on the character sheet made coming back the next day look
+            exactly like a wiped character — Level 1, XP 0, HP 10/10 and no
+            sign the save had survived. The Round screen is where the game is,
+            and it says what to do next. */}
+        <Route path="/" element={<Navigate to="/round" replace />} />
         
         <Route path="/creation" element={
           <CreationRoute>
@@ -86,7 +90,7 @@ function App() {
           <Route path="/round" element={<RoundTab />} />
         </Route>
 
-        <Route path="*" element={<Navigate to="/stats" replace />} />
+        <Route path="*" element={<Navigate to="/round" replace />} />
       </Routes>
     </BrowserRouter>
     </>

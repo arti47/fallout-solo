@@ -30,7 +30,12 @@ import EpilogueModal from '../components/EpilogueModal';
 import type { EpilogueKind } from '../components/EpilogueModal';
 import { sfx } from '../utils/sound';
 import TryYourLuck from '../components/TryYourLuck';
-import { renderTokens } from '../utils/tokens';
+import { renderTokens, stripTokens } from '../utils/tokens';
+
+/** The book writes cross-references as [TOKENS]. Anything shown to the player
+ *  goes through here first: beginners who met "You obtain a [QUANTITY] of
+ *  [SUPPLIES]" in a result both decided the app was broken. */
+const plain = (text: string) => stripTokens(text);
 import { Footprints, Zap, Swords, Book, ChevronRight, ChevronDown, Dices, MessageCircle, Brain, Wind, PlusCircle, AlertTriangle, ShieldCheck, Compass, Flag, HelpCircle, Sparkles } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
@@ -171,6 +176,10 @@ function ActionResolver({ action, onDone, onFoes }: { action: GameAction; onDone
 
   // Which complication has been picked (one per test).
   const [complicationPicked, setComplicationPicked] = useState<string | null>(null);
+  // A Complication asks you to choose which bad thing happens. Until you have,
+  // Acknowledge would silently discard the choice, so it waits.
+  const needsComplicationChoice =
+    outcome !== null && outcome.complications > 0 && action.complications.length > 0 && !complicationPicked;
   const [choiceNotes, setChoiceNotes] = useState<Record<string, string>>({});
 
   /** Interprets an outcome/complication string and APPLIES its mechanical
@@ -624,7 +633,7 @@ function ActionResolver({ action, onDone, onFoes }: { action: GameAction; onDone
         <p className="text-sm normal-case opacity-80">"{action.quote}"</p>
         {action.requirement && <p className="text-xs normal-case text-amber-400">{action.requirement}</p>}
         <ul className="text-sm normal-case space-y-1">
-          {action.success.map((s, i) => <li key={i}>• {s}</li>)}
+          {action.success.map((s, i) => <li key={i}>• {plain(s)}</li>)}
         </ul>
         <button onClick={onDone} data-bot="ack" className="w-full border border-[#14FF00] p-2 bg-[#051a05] hover:bg-[#14FF00] hover:text-black sticky bottom-0">Done</button>
       </div>
@@ -654,9 +663,19 @@ function ActionResolver({ action, onDone, onFoes }: { action: GameAction; onDone
           {action.name}: {outcome.passed ? 'PASSED' : 'FAILED'}
         </h3>
         <div className="text-center text-white">
-          Rolled {outcome.rolls.join(', ')} vs TN {outcome.targetNumber} — {outcome.successes}/{difficulty} successes
+          Rolled {outcome.rolls.join(', ')} vs TN {outcome.targetNumber} — {outcome.successes} of the {difficulty} success{difficulty === 1 ? '' : 'es'} needed
           {outcome.complications > 0 && <span className="text-red-500 font-bold"> • {outcome.complications} COMPLICATION(S)</span>}
         </div>
+        {/* A die inside the Critical range is worth two Successes, which is
+            where an odd-looking total comes from. Beginners could do the
+            arithmetic and still not see why — the word was never on screen. */}
+        {outcome.rolls.filter(r => r <= outcome.critThreshold).length > 0 && (
+          <div className="text-center text-xs normal-case text-amber-400">
+            Critical! {outcome.rolls.filter(r => r <= outcome.critThreshold).length === 1 ? 'A roll of' : 'Rolls of'}{' '}
+            {outcome.rolls.filter(r => r <= outcome.critThreshold).join(' and ')} landed in your Critical range
+            (at or under {outcome.critThreshold}), so {outcome.rolls.filter(r => r <= outcome.critThreshold).length === 1 ? 'it counts' : 'each counts'} twice.
+          </div>
+        )}
 
         {!rerolled && !outcome.passed && ap >= 1 && (
           <button onClick={handleReroll} data-bot="reroll" data-bot-rolls={outcome.rolls.join(',')} className="w-full border border-amber-400 text-amber-400 p-2 text-sm hover:bg-amber-400 hover:text-black">
@@ -685,7 +704,7 @@ function ActionResolver({ action, onDone, onFoes }: { action: GameAction; onDone
 
         <div className="text-sm normal-case space-y-1 border-t border-[#14FF00]/30 pt-2">
           {(outcome.passed ? action.success : action.failure).map((s, i) => (
-            <li key={i} className="list-none">• {s}</li>
+            <li key={i} className="list-none">• {plain(s)}</li>
           ))}
           {bonusNotes.map((n, i) => <div key={`b${i}`} className="text-[#14FF00] font-bold">» {n}</div>)}
         </div>
@@ -826,7 +845,10 @@ function ActionResolver({ action, onDone, onFoes }: { action: GameAction; onDone
         {outcome.complications > 0 && (
           <div className="border border-red-500 p-2 text-xs normal-case space-y-1">
             <div className="font-bold text-red-500 uppercase">
-              Complication! Pick what goes wrong{complicationPicked ? ' — resolved:' : ':'}
+              Complication!{' '}
+              {complicationPicked
+                ? '— resolved:'
+                : `Tap the one that happens (1 of ${action.complications.length}):`}
             </div>
             {action.complications.map((c, i) => (
               <button
@@ -840,15 +862,31 @@ function ActionResolver({ action, onDone, onFoes }: { action: GameAction; onDone
                 disabled={!!complicationPicked && complicationPicked !== c}
                 className={`block w-full text-left border p-1.5 ${complicationPicked === c ? 'bg-red-500/20 border-red-500' : 'border-red-500/40 hover:border-red-500'} disabled:opacity-30`}
               >
-                {complicationPicked === c ? '✓ ' : ''}{c}
+                {complicationPicked === c ? '✓ ' : ''}{plain(c)}
                 {choiceNotes[c] && <span className="block text-[#14FF00] font-bold">» {choiceNotes[c]}</span>}
               </button>
             ))}
           </div>
         )}
 
-        <button onClick={onDone} data-bot="ack" className="w-full border-2 border-[#14FF00] p-2 font-bold bg-[#051a05] hover:bg-[#14FF00] hover:text-black sticky bottom-0">
-          Acknowledge
+        {/* Sticky, so it is always to hand — but it used to stand ON the
+            Complication it was asking you to choose, and it stayed pressable,
+            which quietly threw the choice away. Both beginners were caught by
+            this. It now waits its turn and keeps its distance. */}
+        <button
+          onClick={onDone}
+          data-bot="ack"
+          disabled={needsComplicationChoice}
+          title={needsComplicationChoice ? 'Pick what goes wrong first' : undefined}
+          className={`w-full border-2 border-[#14FF00] p-2 font-bold bg-[#051a05] hover:bg-[#14FF00] hover:text-black mt-3 disabled:opacity-40 disabled:hover:bg-[#051a05] disabled:hover:text-[#14FF00] ${
+            // Sticky is a convenience once there is nothing left to read. While
+            // a Complication is still to be chosen it is the opposite: it
+            // floats over the very options you have to read to choose, which
+            // is exactly what caught both beginners.
+            needsComplicationChoice ? '' : 'sticky bottom-0'
+          }`}
+        >
+          {needsComplicationChoice ? 'Pick what goes wrong first…' : 'Acknowledge'}
         </button>
       </div>
     );
@@ -862,7 +900,14 @@ function ActionResolver({ action, onDone, onFoes }: { action: GameAction; onDone
       {action.difficultyNote && <p className="text-xs normal-case opacity-70">{action.difficultyNote}</p>}
 
       <div>
+        {/* "Every instinct says the small number is easiest; it is the
+            hardest." Both beginners read the Target Numbers backwards and
+            neither found anything on any screen that says which way they run.
+            One line, once, where the choice is made. */}
         <div className="text-xs font-bold mb-1">SOLUTION (best pre-selected):</div>
+        <div className="text-[11px] normal-case opacity-70 mb-1">
+          Each die must land <span className="font-bold">at or under</span> the Target Number, so a higher TN is easier.
+        </div>
         {action.solutions.map((s, i) => {
           const tn = s.attribute !== 'Special' && s.skill
             ? special[ATTR_KEY_MAP[s.attribute]] + (skills.find(k => k.name === s.skill)?.rank ?? 0)
@@ -978,7 +1023,10 @@ function ActionResolver({ action, onDone, onFoes }: { action: GameAction; onDone
       )}
 
       <div className="flex justify-between items-center text-sm border-y border-[#14FF00]/40 py-2">
-        <span>DIFFICULTY: <span className="text-white font-bold text-lg">{difficulty}</span></span>
+        <span>
+          DIFFICULTY: <span className="text-white font-bold text-lg">{difficulty}</span>
+          <span className="block text-[10px] normal-case opacity-70">successes you need — higher is harder</span>
+        </span>
         <TryYourLuck checked={tryLuck} onChange={setTryLuck} />
       </div>
 
@@ -1824,6 +1872,12 @@ export default function RoundTab() {
           <h2 className="text-xl font-bold tracking-widest">ROUND {round}</h2>
           <span className="text-sm opacity-70">{gameDate(day)} • Square {currentSector}{isSettlement ? ' (Settlement)' : ''}</span>
         </div>
+        {/* Coming back after a day away, nothing anywhere said the game had
+            been kept — a beginner could not tell a saved game from a wiped
+            one. It saves itself; this says so, once, where you land. */}
+        <div className="text-[10px] normal-case opacity-60 mt-0.5">
+          Saved automatically. You are {round === 1 ? 'on your first Round' : `${round} Rounds in`}; close the app whenever you like.
+        </div>
         <div className="flex items-center gap-0.5 mt-2">
           {STAGES.map((s, i) => (
             <Fragment key={s.id}>
@@ -2197,7 +2251,10 @@ export default function RoundTab() {
                       data-bot="action" data-bot-name={a.name} data-bot-category={a.category}
                       className="border border-[#14FF00] p-2 text-sm hover:bg-[#14FF00] hover:text-black text-left">
                       <div className="font-bold">{a.name}</div>
-                      <div className="text-[10px] opacity-60 normal-case">{a.quote.slice(0, 40)}…</div>
+                      {/* Cut at 40 characters this read "Explore the location
+                          you're in and see w…", and both beginners said they
+                          could not tell two Actions apart. Let it wrap. */}
+                      <div className="text-[10px] opacity-60 normal-case">{a.quote}</div>
                     </button>
                   );
                 })}
@@ -2342,8 +2399,12 @@ export default function RoundTab() {
                         className="w-full border-2 border-amber-400 text-amber-400 p-2 font-bold text-sm hover:bg-amber-400 hover:text-black text-left"
                       >
                         Complete Main Quest (+3 XP)
+                        {/* This used to assert "You achieved your Goal" from
+                            Round 1, having done nothing — a beginner called
+                            the ending "self-certified". You still decide; the
+                            app no longer claims it for you. */}
                         <span className="block text-[10px] font-normal normal-case opacity-70">
-                          You achieved your Goal: {mainQuest?.goal}
+                          Say your Goal is done: {mainQuest?.goal}
                         </span>
                       </button>
                       <button
@@ -2360,12 +2421,16 @@ export default function RoundTab() {
                 </div>
               )}
 
+              {/* Kept well clear of "End your story" just above it: both
+                  beginners said they nearly mis-tapped, and the two are a
+                  Round apart in consequence. This one only ends the Round. */}
               <button
                 onClick={() => setStage('journal')}
                 disabled={inDanger}
-                className="w-full border-2 border-[#14FF00] p-3 font-bold hover:bg-[#14FF00] hover:text-black disabled:opacity-40"
+                data-bot="end-actions"
+                className="w-full border-2 border-[#14FF00] p-3 font-bold hover:bg-[#14FF00] hover:text-black disabled:opacity-40 mt-6"
               >
-                {inDanger ? 'Resolve the Danger first…' : 'End Actions → Journal'}
+                {inDanger ? 'Resolve the Danger first…' : 'Finish this Round → write it up'}
               </button>
             </>
           )}
@@ -2387,10 +2452,32 @@ export default function RoundTab() {
               />
             </div>
           )}
+          {/* A blank box with no way in: the understanding checks flag it and
+              a beginner facing "what happened this round?" has to invent the
+              whole thing. These are starts, not answers — tapping one puts the
+              words in the box, where they can be changed or deleted. */}
+          {journalDraft.trim() === '' && (
+            <div className="flex flex-wrap gap-1">
+              <span className="text-[10px] opacity-60 w-full normal-case">Stuck? Tap one to start, then write over it:</span>
+              {[
+                'What I will remember from this is',
+                'It cost me',
+                'I am starting to think',
+              ].map(seed => (
+                <button
+                  key={seed}
+                  onClick={() => setJournalDraft(seed + ' ')}
+                  className="border border-[#14FF00]/50 px-2 py-1.5 min-h-11 text-[11px] normal-case hover:bg-[#14FF00] hover:text-black"
+                >
+                  {seed}…
+                </button>
+              ))}
+            </div>
+          )}
           <textarea
             value={journalDraft}
             onChange={e => setJournalDraft(e.target.value)}
-            placeholder="WHAT HAPPENED THIS ROUND? HOW DID IT CHANGE YOU?"
+            placeholder="WHAT DID THIS ROUND COST YOU, OR CHANGE IN YOU? A SENTENCE OR TWO IS PLENTY."
             className="w-full h-40 bg-transparent border border-[#14FF00] p-3 text-white outline-none focus:bg-[#051a05] normal-case placeholder:text-[#14FF00]/30"
             spellCheck="false"
           />

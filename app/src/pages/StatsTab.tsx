@@ -42,7 +42,13 @@ export default function StatsTab() {
             onClick={handleMakeCamp}
             className="border border-[#14FF00] px-3 py-3 min-h-11 hover:bg-[#14FF00] hover:text-black transition-colors font-bold text-xs"
           >
+            {/* What it costs was on the button; what it DOES lived only
+                behind the help toggle, so a beginner could not tell whether
+                it was worth a Supply. */}
             MAKE CAMP (1 Supply)
+            <span className="block text-[10px] font-normal normal-case opacity-70">
+              Heal to full and get all your AP back
+            </span>
           </button>
         </div>
         {xp >= 1 && (
@@ -103,7 +109,7 @@ export default function StatsTab() {
           </div>
         </div>
         <div className="border border-[#14FF00] p-2">
-          <div className="text-xs opacity-80">LUCK</div>
+          <div className="text-xs opacity-80">LUCK POINTS</div>
           <div className="text-xl flex justify-center items-center gap-1">
             <button onClick={() => updateLuck(-1)} aria-label="Spend 1 Luck Point" className="min-w-11 min-h-11 flex items-center justify-center rounded-sm hover:bg-[#14FF00] hover:text-black">-</button>
             <span className="text-white font-bold">{luck}/{maxLuck}</span>

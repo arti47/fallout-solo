@@ -53,9 +53,9 @@ export default function MapTab() {
         explored: true, 
         scavengeAvailable: encounter.type === 'scavenge' 
       });
-      appendJournal(`Traveled to unexplored Sector ${selectedSquare}. (-1 Supply)\nEncounter: ${encounter.description}`);
+      appendJournal(`Traveled to unexplored Square ${selectedSquare}. (-1 Supply)\nEncounter: ${encounter.description}`);
     } else {
-      appendJournal(`Traveled to explored Sector ${selectedSquare}. (-1 Supply)`);
+      appendJournal(`Traveled to explored Square ${selectedSquare}. (-1 Supply)`);
     }
   };
 
@@ -98,7 +98,7 @@ export default function MapTab() {
     }
     
     updateSectorData(currentSector, { scavengeAvailable: false });
-    appendJournal(`Scavenged Sector ${currentSector} (-1 AP). Found: ${loot.quantity}x ${loot.name}`);
+    appendJournal(`Scavenged Square ${currentSector} (-1 AP). Found: ${loot.quantity}x ${loot.name}`);
     
     showAlert(`Scavenged: ${loot.quantity}x ${loot.name}\n${loot.description}`);
   };
@@ -125,6 +125,7 @@ export default function MapTab() {
             return (
               <button
                 key={num}
+                title={isImpassable ? 'Blocked by rubble — no way through' : undefined}
                 onClick={() => !isImpassable && setSelectedSquare(num)}
                 disabled={isImpassable}
                 className={`
@@ -158,9 +159,10 @@ export default function MapTab() {
         </div>
         {/* "!" is explained elsewhere; "X" never was. */}
         <p className="text-xs normal-case opacity-70 text-center mt-2 max-w-xs">
-          <span className="font-bold">X</span> = blocked by rubble, no way through ·{' '}
-          <span className="font-bold text-amber-400">•</span> = your Main Quest Blocker ·{' '}
-          <span className="font-bold">VAULT</span> = where you started
+          <span className="block"><span className="font-bold text-[#14FF00]">▁</span> = the square you are standing on</span>
+          <span className="block"><span className="font-bold">X</span> = blocked by rubble, no way through</span>
+          <span className="block"><span className="font-bold text-amber-400">•</span> = your Main Quest Blocker</span>
+          <span className="block"><span className="font-bold">VAULT</span> = where you started</span>
         </p>
       </div>
 
@@ -169,7 +171,7 @@ export default function MapTab() {
         {selectedSquare ? (
           <div className="h-full flex flex-col">
             <div className="flex justify-between items-center border-b border-[#14FF00] pb-1 mb-2">
-              <span className="font-bold text-white">SECTOR {selectedSquare}</span>
+              <span className="font-bold text-white">SQUARE {selectedSquare}</span>
               {selectedSquare !== currentSector ? (
                 <button 
                   onClick={handleTravel}
@@ -219,7 +221,7 @@ export default function MapTab() {
           </div>
         ) : (
           <div className="h-full flex items-center justify-center opacity-50 italic text-sm">
-            Select a sector to view details
+            Select a square to view details
           </div>
         )}
       </div>

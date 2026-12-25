@@ -14,6 +14,7 @@ const rules = require("./rules");
 const mutants = require("./mutants");
 const rulebook = require("./rulebook");
 const ui = require("./ui");
+const understand = require("./understand");
 
 const MODES = ["solo"];
 
@@ -184,6 +185,9 @@ module.exports = {
   rulebook,
   // Every screen, looked at (npx play-bots ui).
   ui,
+  // Every screen, and the moments of a real game, through the eyes of somebody
+  // who has never played (npx play-bots understand).
+  understand,
 
   // Checked after every action the bots take.
   async invariants(ctx) {
